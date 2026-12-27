@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Алмалы">
+<meta name="theme-color" content="#111318">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<title>Алмали Керамик</title>
+<script>
+  try {
+    const t = localStorage.getItem("almaly_crm_theme");
+    if (t === "light" || t === "dark") {
+      document.documentElement.setAttribute("data-theme", t);
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", t === "dark" ? "#111318" : "#f4f5f7");
+    }
+  } catch {}
+</script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</head>
+<body data-tab="dash">
+
+<!-- Фирменная заставка загрузки -->
+<div id="almalySplash" role="status" aria-live="polite" aria-label="Загрузка Алмали Керамик">
+  <div class="sp-stage">
+    <div class="sp-emblem" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="sp-diamond">
+        <polygon class="sp-ch-red" points="60,8 104,52 84,52 60,28 30,58 18,46"/>
+        <polygon class="sp-ch-ink" points="60,112 16,68 36,68 60,92 90,62 102,74"/>
+      </svg>
+    </div>
+    <div class="sp-logo-wrap">
+      <img src="assets/logo-full.png" alt="ALMALI CERAMIC" class="sp-logo sp-logo-light">
+      <img src="assets/logo-full-dark.png" alt="ALMALI CERAMIC" class="sp-logo sp-logo-dark">
+      <i class="sp-sheen" aria-hidden="true"></i>
+    </div>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+
+<!-- Экран входа (по умолчанию для рабочей версии) -->
+<div id="loginOverlay" class="login-ov" hidden>
+  <div class="login-card">
+    <div class="login-logo-box">
+      <img src="assets/logo-full.png" alt="ALMALI CERAMIC" class="brand-img-light">
+      <img src="assets/logo-full-dark.png" alt="ALMALI CERAMIC" class="brand-img-dark">
+    </div>
+    <form id="loginForm" class="login-form">
+      <label class="field">Логин<input id="lgUser" autocomplete="username" placeholder="director@almali-ceramic.ru" required></label>
+      <label class="field">Пароль<input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+      <div id="lgErr" class="err-box" hidden></div>
+      <button type="submit" id="lgSubmitBtn" class="btn pri wide">Войти</button>
+    </form>
+    <div class="login-foot">
+      <button type="button" class="btn text" id="enterDemoBtn" onclick="enterDemoMode()">Деморежим</button>
+      <button type="button" class="btn text" onclick="openTokenConnectPrompt()">Токен вручную</button>
+    </div>
+  </div>
+</div>
+
+<!-- Экран обязательной смены пароля (must_change_password=true) -->
+<div id="pwChangeOverlay" class="login-ov" hidden>
+  <div class="login-card">
+    <div class="login-logo-box">
+      <img src="assets/logo-full.png" alt="ALMALI CERAMIC" class="brand-img-light">
+      <img src="assets/logo-full-dark.png" alt="ALMALI CERAMIC" class="brand-img-dark">
+    </div>
+    <div class="pw-head">
+      <h2>Смена пароля обязательна</h2>
+      <p id="pwUserHint">При первом входе задайте новый личный пароль (от 8 символов).</p>
+    </div>
+    <form id="pwChangeForm" class="login-form">
+      <label class="field">Текущий пароль<input id="pwCur" type="password" autocomplete="current-password" required></label>
+      <label class="field">Новый пароль (от 8 символов)<input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="field">Повторите новый пароль<input id="pwNew2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div id="pwErr" class="err-box" hidden></div>
+      <button type="submit" id="pwSubmitBtn" class="btn pri wide">Сохранить пароль и войти</button>
+    </form>
+    <div class="login-foot">
+      <button type="button" class="btn text" onclick="doLogout()">Выйти из аккаунта</button>
+    </div>
+  </div>
+</div>
+
+<!-- Левый сайдбар -->
+<aside class="side" aria-label="Разделы">
+  <button type="button" class="side-brand" id="brandReplayBtn" title="Алмали Керамик">
+    <img src="assets/logo-full-dark.png" alt="ALMALI CERAMIC">
+  </button>
+  <nav class="side-nav" id="sideNav"></nav>
+  <button type="button" class="side-user" id="sideAccountBtn" title="Профиль, кабинет и тема">
+    <span class="ava sm" id="sideAva">—</span>
+    <span class="grow">
+      <b class="trunc" id="sideName">Вход</b>
+      <small class="trunc" id="sideSub">Авторизация</small>
+    </span>
+    <svg class="ic xs" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+</aside>
+
+<!-- Верхняя шапка -->
+<header class="top" id="mainTop">
+  <div class="top-in">
+    <div class="grow" style="min-width:0">
+      <h1 id="pageTitle">Главная</h1>
+      <div class="top-sub" id="pageSub">Алмали Керамик</div>
+    </div>
+    <div class="top-presence" id="topPresence"><i></i><span>—</span></div>
+    <button type="button" class="ibtn" id="topThemeBtn" aria-label="Сменить тему" title="Светлая / тёмная тема" onclick="toggleTheme()">
+      <svg class="ic" id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <button type="button" class="ibtn bell-btn" data-notif-bell aria-haspopup="dialog" aria-expanded="false" aria-label="Уведомления" onclick="AlmalyNotifications.togglePanel()">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="bell-badge" data-notif-badge hidden></span>
+    </button>
+    <div id="topPrimaryAct"></div>
+    <button type="button" class="ibtn mob-only" id="mobAccountBtn" aria-label="Профиль и настройки">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Контент разделов -->
+<main class="main" id="mainWrap">
+  <section class="pane active" id="pane-dash"></section>
+  <section class="pane" id="pane-warehouse"></section>
+  <section class="pane" id="pane-courier"></section>
+  <section class="pane" id="pane-reports"></section>
+  <section class="pane" id="pane-ozon"></section>
+  <section class="pane" id="pane-dealers"></section>
+  <section class="pane" id="pane-avito"></section>
+  <section class="pane" id="pane-orders"></section>
+  <section class="pane" id="pane-moves"></section>
+  <section class="pane" id="pane-deals"></section>
+  <section class="pane" id="pane-tasks"></section>
+  <section class="pane" id="pane-analytics"></section>
+  <section class="pane" id="pane-map"></section>
+  <section class="pane" id="pane-staff"></section>
+</main>
+
+<!-- Нижняя мобильная навигация -->
+<nav class="mob-nav" aria-label="Разделы">
+  <div class="mob-nav-in" id="mobNav"></div>
+</nav>
+
+<!-- Правая шторка деталей -->
+<div class="sheet" id="orderSheet" aria-hidden="true">
+  <div class="sheet-bg" onclick="closeSheet()"></div>
+  <div class="sheet-panel" id="sheetBody"></div>
+</div>
+
+<!-- Модальное окно -->
+<div class="modal" id="modal">
+  <div class="sheet-bg" onclick="closeModal()"></div>
+  <div class="modal-card" id="modalBody"></div>
+</div>
+
+<!-- Центр уведомлений -->
+<div class="nf-pop" id="notifPopover" role="dialog" aria-label="Центр уведомлений"></div>
+
+<!-- Ненавязчивое всплывающее уведомление при новом событии -->
+<div class="live-notice" id="liveNoticeToast" role="status" aria-live="polite"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="api.js"></script>
+<script src="cashbook.js"></script>
+<script src="notifications.js"></script>
+<script src="operations.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

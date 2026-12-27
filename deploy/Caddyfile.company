@@ -1,0 +1,49 @@
+{
+    default_sni 194.87.133.23
+}
+
+https://{$CRM_DOMAIN} {
+    tls {
+        issuer acme https://acme-v02.api.letsencrypt.org/directory {
+            profile shortlived
+        }
+    }
+    encode zstd gzip
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options SAMEORIGIN
+        X-Robots-Tag "noindex, nofollow"
+    }
+    @internal path /training* /api/bridge* /openapi.json /docs* /redoc* *.md /.env* /.git/* /company/*.html /company/dispatch/*
+    respond @internal 404
+    request_body {
+        max_size 20MB
+    }
+    @intake path /service/enroll020 /service/sheets020
+    reverse_proxy @intake inbox020:8785
+    reverse_proxy api:8784
+}
+
+https://almaly-crm.ru {
+    tls {
+        issuer acme https://acme-v02.api.letsencrypt.org/directory
+    }
+    encode zstd gzip
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options SAMEORIGIN
+        X-Robots-Tag "noindex, nofollow"
+    }
+    @internal path /training* /api/bridge* /openapi.json /docs* /redoc* *.md /.env* /.git/* /company/*.html /company/dispatch/*
+    respond @internal 404
+    request_body {
+        max_size 20MB
+    }
+    @private path /service /service/*
+    respond @private 404
+    reverse_proxy api:8784
+}

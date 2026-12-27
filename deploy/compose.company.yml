@@ -1,0 +1,12 @@
+# Opt-in stack. Never reuse the existing CRM volume or delivery container.
+name: almaly-company-020
+services:
+  api:
+    build:
+      dockerfile: deploy/Dockerfile.company
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN:?set CRM_DOMAIN}
+      CRM_PUBLIC_DOMAIN: ${CRM_PUBLIC_DOMAIN:-}
+  caddy:
+    volumes:
+      - ./Caddyfile.company:/etc/caddy/Caddyfile:ro

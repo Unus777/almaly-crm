@@ -1,0 +1,52 @@
+/* push-banner.css — баннер «Включить уведомления» после входа. */
+#pushOptinBanner.push-optin{
+  max-width:1650px;margin:14px auto -4px;padding:0 22px;
+  font-family:var(--font);color:var(--fg);
+  animation:pushOptinIn .28s var(--ease,ease) both;
+}
+#pushOptinBanner .push-optin-in{
+  display:flex;align-items:center;gap:14px;
+  padding:12px 14px 12px 14px;border-radius:var(--r2,16px);
+  background:linear-gradient(0deg,var(--acc-bg),var(--acc-bg)),var(--card);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 28%,transparent),var(--sh2);
+}
+#pushOptinBanner .push-optin-ic{
+  flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;
+  background:var(--acc);color:var(--acc-fg,#fff);
+}
+#pushOptinBanner .push-optin-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pushOptinBanner[data-mode="success"] .push-optin-in{
+  background:linear-gradient(0deg,var(--green-bg),var(--green-bg)),var(--card);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 30%,transparent),var(--sh2);
+}
+#pushOptinBanner[data-mode="success"] .push-optin-ic{background:var(--green);color:#fff}
+#pushOptinBanner[data-mode="denied"] .push-optin-ic{background:var(--amber);color:#fff}
+#pushOptinBanner[data-mode="denied"] .push-optin-in{
+  background:linear-gradient(0deg,var(--amber-bg),var(--amber-bg)),var(--card);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 30%,transparent),var(--sh2);
+}
+#pushOptinBanner .push-optin-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.4;font-weight:560;color:var(--fg)}
+#pushOptinBanner[data-mode="success"] .push-optin-txt{font-weight:680;color:var(--green)}
+#pushOptinBanner .push-optin-err{font-size:12.5px;font-weight:560;color:var(--red)}
+#pushOptinBanner .push-optin-acts{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+#pushOptinBanner .push-optin-acts .btn{height:38px;border-radius:11px}
+#pushOptinBanner .push-optin-later{color:var(--mut);font-weight:600}
+#pushOptinBanner .push-optin-later:hover{color:var(--fg)}
+@keyframes pushOptinIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#pushOptinBanner.push-optin{animation:none}}
+@media (max-width:900px){
+  #pushOptinBanner.push-optin{margin:10px auto -6px;padding:0 16px}
+}
+@media (max-width:640px){
+  #pushOptinBanner .push-optin-in{flex-wrap:wrap;gap:10px 12px;padding:12px}
+  #pushOptinBanner .push-optin-ic{width:36px;height:36px;border-radius:11px}
+  #pushOptinBanner .push-optin-ic svg{width:19px;height:19px}
+  #pushOptinBanner .push-optin-txt{flex:1 1 calc(100% - 50px);font-size:13.5px}
+  #pushOptinBanner .push-optin-acts{flex:1 1 100%;justify-content:flex-start;padding-left:48px}
+  #pushOptinBanner .push-optin-acts .btn{height:40px;flex:0 1 auto}
+  #pushOptinBanner .push-optin-main{flex:1 1 auto}
+}
+@media (max-width:380px){
+  #pushOptinBanner .push-optin-acts{padding-left:0}
+}
+body.cabinet-readonly #pushOptinBanner{display:none!important}

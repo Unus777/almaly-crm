@@ -1,0 +1,99 @@
+# Optional VPS workers. CRM_SYNC_ROOT is outside the release and build context.
+x-restricted: &restricted
+  image: almaly-company-020-api:latest
+  restart: unless-stopped
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  mem_limit: 512m
+  cpus: 0.75
+  logging:
+    driver: local
+    options: {max-size: "2m", max-file: "3"}
+
+services:
+  api:
+    env_file: ["/srv/almaly-company-020/private/pool35.env"]
+    environment:
+      CRM_COURIER_026: "1"
+      CRM_COURIER_POOL: "1"
+      CRM_ROUTES_025: "1"
+      CRM_REPORTS_021: "1"
+      CRM_EXCHANGE_021: "1"
+      CRM_PACKING_022: "1"
+  maxbot:
+    <<: *restricted
+    command: ["python", "-m", "scripts.max_worker"]
+    environment:
+      CRM_COURIER_026: "1"
+      CRM_COURIER_POOL: "1"
+      CRM_DATABASE_URL: "host=postgres dbname=almaly user=crm_app"
+      PGPASSWORD: ${CRM_DB_PASSWORD:?set CRM_DB_PASSWORD}
+      MAX_DRY_RUN: "${MAX_DRY_RUN:-1}"
+      MAX_CHAT_ID: "${MAX_CHAT_ID:--72062128349815}"
+      MAX_OWNER_ID: "${MAX_OWNER_ID:-}"
+      MAX_DEFAULT_COURIER: "${MAX_DEFAULT_COURIER:-Рашад}"
+      MAX_CREDENTIALS_FILE: "/max-credentials/max.json"
+    networks: [db, edge]
+    volumes:
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/max-state:/state
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/max-conf:/max-credentials:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/state/heartbeat').st_mtime < 300"]
+      interval: 30s
+      timeout: 4s
+      start_period: 60s
+      retries: 3
+  exchange021:
+    <<: *restricted
+    command: ["python", "-m", "scripts.exchange021"]
+    environment:
+      CRM_COURIER_026: "1"
+      CRM_COURIER_POOL: "1"
+      CRM_ROUTES_025: "1"
+      CRM_DATABASE_URL: "host=postgres dbname=almaly user=crm_app"
+      PGPASSWORD: ${CRM_DB_PASSWORD:?set CRM_DB_PASSWORD}
+      CRM_REPORTS_021: "1"
+      CRM_EXCHANGE_021: "1"
+      CRM_PACKING_022: "1"
+    networks: [db, edge]
+    volumes:
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/portal-conf:/portal-credentials:ro
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/pdf-conf:/pdf-credentials:ro
+  sync020:
+    <<: *restricted
+    command: ["python", "-m", "scripts.sync020"]
+    environment:
+      CRM_COURIER_026: "1"
+      CRM_COURIER_POOL: "1"
+      CRM_REPORTS_021: "1"
+      CRM_DATABASE_URL: "host=postgres dbname=almaly user=crm_app"
+      PGPASSWORD: ${CRM_DB_PASSWORD:?set CRM_DB_PASSWORD}
+    networks: [db, edge]
+    volumes:
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/sync-state:/state
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/sync-conf:/credentials:ro
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/inbox:/inbox:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/state/heartbeat').st_mtime < 600"]
+      interval: 30s
+      timeout: 4s
+      start_period: 90s
+      retries: 3
+  inbox020:
+    <<: *restricted
+    command: ["uvicorn", "scripts.inbox020:app", "--host", "0.0.0.0", "--port", "8785", "--no-access-log", "--no-proxy-headers", "--limit-concurrency", "8", "--log-level", "warning"]
+    networks: [edge]
+    volumes:
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/inbox:/inbox
+  pdf020:
+    <<: *restricted
+    command: ["python", "-m", "scripts.pdf_worker020"]
+    environment:
+      CRM_DATABASE_URL: "host=postgres dbname=almaly user=crm_app"
+      PGPASSWORD: ${CRM_DB_PASSWORD:?set CRM_DB_PASSWORD}
+    networks: [db, edge]
+    volumes:
+      - ${CRM_SYNC_ROOT:-/srv/almaly-company-020/private}/pdf-conf:/pdf-credentials:ro

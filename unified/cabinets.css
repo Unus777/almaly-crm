@@ -1,0 +1,82 @@
+/* Staff chooser and the persistent border of a read-only workspace. */
+.cabinet-bar,.cabinet-bar span,.cabinet-see,#cabinetView header,#cabinetView header span{
+  display:flex;align-items:center;gap:8px
+}
+.cabinet-bar{flex-wrap:wrap;margin-bottom:16px}
+.cabinet-bar button{
+  min-height:40px;padding:8px 12px;color:var(--mut);font-size:14px;font-weight:550;
+  border-radius:10px;border:1px solid var(--line);background:var(--card)
+}
+.cabinet-bar button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);background:var(--acc-bg)}
+.cabinet-bar span{font-size:13px;color:var(--mut)}
+.cabinet-bar button+span{margin-left:auto}
+.cabinet-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,312px),1fr));gap:12px}
+.cabinet-list [data-cabinet]{
+  display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;text-align:left;
+  gap:12px;padding:16px;color:var(--fg);border:1px solid var(--line);border-radius:14px;
+  background:var(--card);transition:border-color .15s,background-color .15s
+}
+.cabinet-list [data-cabinet]:is(:hover,:focus-visible){border-color:var(--acc);background:var(--soft)}
+.cabinet-list [data-cabinet]:active{background:var(--acc-bg)}
+.cabinet-avatar{
+  display:grid;place-items:center;height:44px;border-radius:14px;background:var(--acc-bg);
+  color:var(--acc);font-size:17px;font-weight:600
+}
+.cabinet-person{display:grid;gap:4px;line-height:1.35;overflow-wrap:anywhere}
+.cabinet-person b{font-size:16px;font-weight:600}
+.cabinet-person small{font-size:13px;color:var(--mut)}
+.cabinet-see{grid-column:2;font-weight:550;color:var(--acc);font-size:14px}
+.cabinet-see .ic,.cabinet-bar .ic,#cabinetView .ic{width:18px;height:18px}
+html:has(#cabinetView[open]){overflow:hidden}
+#cabinetView{
+  position:fixed;inset:0;width:100%;height:100vh;height:100dvh;
+  max-width:none;max-height:none;overflow:hidden;padding:0;margin:0;
+  background:var(--bg);color:var(--fg);border:0;border-radius:0
+}
+#cabinetView[open]{display:flex;flex-direction:column}
+#cabinetView::backdrop{background:var(--bg)}
+#cabinetView header{
+  padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  gap:16px;background:var(--acc-bg);border-bottom:1px solid var(--line2);flex:none
+}
+#cabinetView header span{font-size:14px;font-weight:600;color:var(--acc)}
+#cabinetView select{
+  flex:0 1 400px;min-width:0;height:40px;padding:0 28px 0 12px;border-radius:8px;
+  border:1px solid var(--line2);background-color:var(--card);font-size:15px;color:var(--fg);text-overflow:ellipsis
+}
+#cabinetView button{min-height:40px;font-size:14px}
+#cabinetView header button{margin-left:auto;background:var(--card)}
+.cabinet-content{flex:1;min-height:0;position:relative}
+.cabinet-content iframe{display:block;border:0;width:100%;height:100%}
+.cabinet-content [role=status]:not([hidden]){
+  position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;
+  color:var(--mut);text-align:center;padding:24px
+}
+body.cabinet-readonly :is(#entry020,#loginOverlay,#pwChangeOverlay,#topPrimaryAct,[data-notif-bell],[data-account],#mobAccountBtn,#topThemeBtn){display:none!important}
+body:has(#pane-staff.active .cabinet-list) #topPrimaryAct{display:none}
+body.cabinet-readonly [aria-disabled=true]:not(#sideAccountBtn){opacity:.58;cursor:default}
+body.cabinet-readonly #sideAccountBtn{cursor:default}
+#pane-staff :is(button,input):focus-visible,#cabinetView :is(button,select):focus-visible{
+  outline:2px solid var(--acc);outline-offset:2px
+}
+@media(max-width:680px){
+  .cabinet-bar{gap:8px;margin-bottom:12px}
+  .cabinet-bar span{font-size:12px}
+  .cabinet-bar button{flex:auto;font-size:13px;padding:8px;min-height:44px}
+  .cabinet-bar button+span{display:none}
+  .cabinet-list{gap:8px}
+  .cabinet-list [data-cabinet]{padding:12px;gap:4px 12px}
+  .cabinet-avatar{grid-row:span 2}
+  .cabinet-person{gap:0}
+  .cabinet-see{font-size:13px;gap:6px}
+  .cabinet-see .ic{width:16px;height:16px}
+  #cabinetView header{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;
+    padding:calc(4px + env(safe-area-inset-top)) 12px 4px
+  }
+  #cabinetView header span{font-size:12px;gap:4px;line-height:16px;padding-left:4px}
+  #cabinetView header .ic{width:14px;height:14px}
+  #cabinetView select{font-size:16px;padding-left:4px;width:100%;height:32px;min-height:32px;line-height:1;background-color:transparent;border:0}
+  #cabinetView header button{grid-area:1/2/3/3;min-height:44px;font-size:13px;padding:8px 12px}
+}
+@media(prefers-reduced-motion:reduce){.cabinet-list [data-cabinet]{transition:none}}

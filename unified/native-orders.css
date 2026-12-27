@@ -1,0 +1,89 @@
+/* Авито и «Созданы в CRM». Общая лента и её карточки оформлены отдельно. */
+.native-filters,.native-results{display:none}
+.native-filterpanel{display:contents}
+.native-filterpanel .chips:nth-child(2){flex-basis:100%;margin-bottom:0!important}
+@media(min-width:741px){.native-filterpanel .chips:nth-child(2){order:1}}
+@media(max-width:740px){
+  .native-filterbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .native-filterbar .search{min-width:0;height:44px}
+  .native-filterbar input::placeholder{font-size:13px}
+  .native-filters,.native-results{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+    font-weight:550;font-size:13px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .native-filters:is(.has-filter,[aria-expanded=true]),.native-results{color:var(--acc);background:var(--acc-bg)}
+  .native-filters[aria-expanded=false]+.native-filterpanel{display:none}
+  .native-filterpanel{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .native-filterpanel .chips{grid-column:1/-1;flex-wrap:wrap;gap:5px;padding:0}
+  .native-filterpanel .chip{min-height:40px;padding-inline:10px;font-size:12px}
+  .native-results:only-of-type{grid-column:1/-1}
+}
+.native-orders{grid-template-columns:minmax(0,1fr)}
+.native-orders .crm-left{grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr));align-items:stretch}
+.native-orders .empty-state{grid-column:1/-1}
+.native-orders .ocard{
+  display:flex;flex-direction:column;gap:0;min-width:0;padding:14px 16px 0;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  box-shadow:none;overflow-wrap:anywhere;transition:border-color .12s
+}
+.native-orders .ocard:hover{border-color:var(--mut)}
+.native-orders .ocard:focus-within{border-color:var(--acc)}
+.native-head,.native-open,.native-line,.native-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.native-head,.native-foot{font-size:12px;font-weight:550}
+.native-channel{border-radius:6px;padding:3px 8px;color:var(--mut);background:var(--soft)}
+.native-stage{display:flex;align-items:center;gap:6px;text-align:right;max-width:60%}
+.native-stage::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.native-orders [data-tone=blue]{color:var(--acc)}
+.native-orders [data-tone=green]{color:var(--green)}
+.native-orders [data-tone=amber]{color:var(--amber)}
+.native-orders [data-tone=red]{color:var(--red)}
+.native-open{margin:12px 0 4px;padding:0;text-align:left;border-radius:4px}
+.native-open strong{font-size:18px;line-height:24px;font-weight:600}
+.native-open span,.native-line span+span{margin-left:auto;text-align:right}
+.native-line span+span{max-width:54%}
+.native-open span,.native-status,.native-foot small{color:var(--mut);font-size:12px}
+.native-customer{font-weight:550;font-size:14px;margin-bottom:4px}
+.native-line{justify-content:flex-start;align-items:flex-start;color:var(--mut);font-size:13px;margin-top:4px}
+.native-line .ic{width:16px;height:16px;margin-top:2px}
+.native-items{font-size:13px;margin-top:8px}
+.native-items,.native-customer,.native-line span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.native-line .native-address{-webkit-line-clamp:3}
+.native-cargo{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;font-weight:550;margin-top:auto;padding:10px 0 4px}
+.native-cargo span+span{border-left:1px solid var(--line);padding-left:12px}
+.native-status{margin:4px 0 12px}
+.native-foot{min-height:54px;padding-block:6px;border-top:1px solid var(--line)}
+.native-foot small{display:block;font-weight:450}
+.native-action{flex:none;min-height:36px;border:1px solid var(--line);background:var(--soft);border-radius:8px;
+  padding:7px 12px;color:var(--fg);font-size:12px;font-weight:600}
+.native-action:hover{border-color:var(--acc);color:var(--acc)}
+/* В деталях сохраняем весь текст. Длинные адреса и имена курьеров
+   не должны раздвигать сетку или сжимать соседние суммы до одной буквы. */
+body:is([data-tab=avito],[data-tab=orders]) #sheetBody .detail-kv{flex-wrap:wrap}
+body:is([data-tab=avito],[data-tab=orders]) #sheetBody [data-shipment-id]{min-width:0;grid-template-columns:minmax(0,1fr)}
+body:is([data-tab=avito],[data-tab=orders]) #sheetBody [data-shipment-id] select{min-width:0;max-width:100%;text-overflow:ellipsis}
+@media(max-width:959px){
+  .native-action{min-height:44px}
+  body:has(#pane-deals.active.co-detail){overflow:hidden}
+  #pane-deals.active.co-detail .crm-split{
+    position:fixed;inset:0;z-index:35;display:grid;align-items:end;justify-items:center;
+    background:rgba(9,15,28,.46);overscroll-behavior:contain
+  }
+  #pane-deals.co-detail .crm-right{
+    position:relative;display:block;width:min(100%,580px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+    border-radius:20px 20px 0 0;background:var(--card);box-shadow:var(--sh3);padding-bottom:env(safe-area-inset-bottom)
+  }
+  .sales-bar{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    padding:6px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+  .sales-bar .co-return{margin:0;min-height:44px;align-items:center;color:var(--acc);font-size:14px}
+  .sales-bar .sales-close{justify-self:end;width:40px;height:40px;font-size:23px}
+  #pane-deals.co-detail .detail-card{grid-template-columns:minmax(0,1fr);padding:16px;box-shadow:none}
+  #pane-deals.co-detail .detail-head{flex-wrap:nowrap}
+  #pane-deals.co-detail .detail-kv{flex-wrap:wrap;gap:6px 12px}
+  #pane-deals.co-detail :is(.detail-box,.detail-card>div){min-width:0;grid-template-columns:minmax(0,1fr)}
+  #pane-deals.co-detail .detail-card input{min-width:0;max-width:100%;font-size:16px}
+  #pane-deals.co-detail .cl-tab{min-height:38px;border-radius:9px}
+  #pane-deals.co-detail .cl-tab[aria-selected=true]{color:var(--acc-fg)}
+  #pane-deals.co-detail .detail-card .btn{min-height:40px}
+}
+@media(max-width:959px) and (prefers-reduced-motion:no-preference){
+  #pane-deals.co-detail .sales-enter{animation:sales-show .16s ease-out}
+  @keyframes sales-show{from{opacity:0}}
+}

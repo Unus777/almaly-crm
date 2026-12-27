@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec docker compose -p almaly-company-020 -f docker-compose.yml -f compose.company.yml "$@"

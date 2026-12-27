@@ -1,0 +1,35 @@
+/* 027: Личные приватные заметки и 1-шаговая постановка задачи складу с PDF. */
+.n27-wrap{display:grid;gap:14px;min-width:0}
+.n27-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.n27-head .search{flex:1 1 220px;min-width:0}
+.n27-hint{font-size:12.5px;color:var(--mut);margin:0}
+.n27-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;align-items:start}
+.n27-card{
+  display:grid;gap:8px;padding:14px 16px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);box-shadow:none;
+  min-width:0;overflow-wrap:anywhere;transition:border-color .14s ease
+}
+.n27-card:hover{border-color:var(--line2)}
+.n27-card.pinned{border-left:3px solid var(--acc)}
+.n27-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.n27-title{font-size:14.5px;font-weight:600;line-height:1.35;margin:0;color:var(--fg)}
+.n27-body{font-size:13.5px;line-height:1.5;color:var(--ink2);white-space:pre-wrap;margin:0;max-height:180px;overflow:hidden}
+.n27-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)
+}
+.n27-acts{display:flex;align-items:center;gap:6px}
+.n27-acts button{
+  height:30px;padding:0 9px;border-radius:7px;font-size:12px;font-weight:500;
+  background:var(--soft);color:var(--ink2);border:1px solid var(--line);cursor:pointer
+}
+.n27-acts button:hover{border-color:var(--line2);color:var(--fg)}
+.n27-acts button.del:hover{color:var(--red);border-color:var(--red)}
+.n27-file{
+  padding:12px;border-radius:10px;border:1px dashed var(--line2);
+  background:var(--soft);display:grid;gap:6px;font-size:13px
+}
+.n27-file input[type=file]{max-width:100%;font-size:13px}
+@media(max-width:650px){
+  .n27-acts button{min-height:38px;padding:0 11px}
+}

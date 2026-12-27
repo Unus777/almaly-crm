@@ -1,0 +1,55 @@
+/* Delivery badges 028 */
+.db28-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 2px 6px;margin:2px 0 6px}
+.db28-chip{display:inline-flex;align-items:center;gap:7px;border-radius:999px;border:1px solid transparent;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background .12s ease;white-space:nowrap}
+.db28-chip b{font-weight:700;min-width:20px;text-align:center;border-radius:999px;padding:1px 6px;background:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
+.db28-chip:hover{transform:translateY(-1px)}
+.db28-chip-all{background:#f1f5f9;color:#334155;border-color:#e2e8f0}
+.db28-chip-today{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.db28-chip-nocb{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.db28-chip-other{background:#eef2ff;color:#4338ca;border-color:#c7d2fe}
+.db28-chip-nocourier{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.db28-chip[aria-pressed="true"]{box-shadow:0 0 0 2px currentColor inset}
+.order-footer > .db28-badges{padding:0 0 8px}
+.db28-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px 10px}
+.s20-row > .db28-badges{padding:8px 0 0}
+.db28-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;line-height:1.35;letter-spacing:.01em;border:1px solid transparent;white-space:nowrap}
+.db28-today{background:#d1fae5;color:#065f46;border-color:#a7f3d0}
+.db28-late{background:#ffedd5;color:#c2410c;border-color:#fed7aa}
+.db28-other{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+.db28-nodate{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.db28-nocb{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.db28-cb{background:#f8fafc;color:#475569;border-color:#e2e8f0;font-weight:500}
+.db28-courier{background:#f0f9ff;color:#0369a1;border-color:#bae6fd}
+.db28-nocourier{background:#ffe4e6;color:#be123c;border-color:#fecdd3}
+.db28-mismatch{background:#f3e8ff;color:#7e22ce;border-color:#e9d5ff}
+.db28-assign{border:1px solid #fb7185;background:#fff;color:#be123c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.db28-assign:hover{background:#fff1f2}
+.db28-picker{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 12px 10px;padding:8px 10px;border-radius:12px;background:#fff7f8;border:1px solid #fecdd3;font-size:12px;color:#881337}
+.s20-row .db28-picker{margin:6px 0 0}
+.db28-picker button{border-radius:999px;border:1px solid #fda4af;background:#fff;color:#9f1239;padding:4px 12px;font-weight:600;cursor:pointer}
+.db28-picker .db28-cancel{border-color:transparent;background:transparent;color:#64748b}
+.db28-hide{display:none!important}
+html[data-theme="dark"] .db28-chip b{background:rgba(15,23,42,.35)}
+html[data-theme="dark"] .db28-chip-all{background:#1e293b;color:#cbd5e1;border-color:#334155}
+html[data-theme="dark"] .db28-chip-today{background:#052e26;color:#6ee7b7;border-color:#065f46}
+html[data-theme="dark"] .db28-chip-nocb{background:#3b2a06;color:#fcd34d;border-color:#92400e}
+html[data-theme="dark"] .db28-chip-other{background:#1e1b4b;color:#c7d2fe;border-color:#3730a3}
+html[data-theme="dark"] .db28-chip-nocourier{background:#4c0519;color:#fda4af;border-color:#9f1239}
+html[data-theme="dark"] .db28-today{background:#064e3b;color:#a7f3d0;border-color:#047857}
+html[data-theme="dark"] .db28-late{background:#7c2d12;color:#fed7aa;border-color:#c2410c}
+html[data-theme="dark"] .db28-other{background:#312e81;color:#c7d2fe;border-color:#4338ca}
+html[data-theme="dark"] .db28-nodate{background:#1e293b;color:#cbd5e1;border-color:#334155}
+html[data-theme="dark"] .db28-nocb{background:#78350f;color:#fde68a;border-color:#b45309}
+html[data-theme="dark"] .db28-cb{background:#1e293b;color:#cbd5e1;border-color:#334155}
+html[data-theme="dark"] .db28-courier{background:#0c4a6e;color:#bae6fd;border-color:#0369a1}
+html[data-theme="dark"] .db28-nocourier{background:#881337;color:#fecdd3;border-color:#be123c}
+html[data-theme="dark"] .db28-mismatch{background:#581c87;color:#e9d5ff;border-color:#7e22ce}
+html[data-theme="dark"] .db28-assign{background:#1f1216;color:#fda4af;border-color:#be123c}
+html[data-theme="dark"] .db28-picker{background:#2a1219;border-color:#9f1239;color:#fecdd3}
+html[data-theme="dark"] .db28-picker button{background:#1f1216;color:#fecdd3;border-color:#be123c}
+@media (max-width:640px){
+  .db28-strip{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .db28-strip::-webkit-scrollbar{display:none}
+  .db28-chip{padding:6px 10px;font-size:12px}
+  .db28-badges{padding:8px 10px}
+}

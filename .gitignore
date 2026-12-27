@@ -1,0 +1,46 @@
+# Secrets and private config
+.env
+.env*
+*.env
+*.env.*
+private/
+sync-conf/
+max-conf/
+markets.json
+max.json
+*.pem
+*.key
+*.p12
+*.crt
+
+# Backups and dumps
+backups/
+backup/
+*.bak
+*.dump
+*.sql.gz
+*.tgz
+*.tar.gz
+
+# Databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.log
+data/
+uploads/
+pgdata/
+caddy_data/
+
+# Python / Node
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+
+# macOS metadata
+._*
+.DS_Store

@@ -1,0 +1,65 @@
+name: Server check (read-only)
+
+# Changes nothing on the server. Prints container status and the names of
+# files that differ from this commit; never prints file contents or app logs.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/server-check]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crm-server
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.CRM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CRM_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Add the CRM_SSH_KEY and CRM_KNOWN_HOSTS repository secrets"
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/crm)
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<'CFG'
+          Host crm
+            HostName 194.87.133.23
+            User root
+            IdentityFile ~/.ssh/crm
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 15
+          CFG
+
+      - name: Containers and folders
+        run: |
+          ssh crm 'hostname; docker ps --format "{{.Names}} {{.Status}}"; echo; ls -la /srv/almaly-company-020/current/'
+
+      - name: Compare server files with this commit
+        run: |
+          git ls-files -z -- . ':!.github' | xargs -0 sha256sum > /tmp/manifest
+          echo "Files compared: $(wc -l < /tmp/manifest)"
+          if ssh crm 'cd /srv/almaly-company-020/current && LC_ALL=C sha256sum -c --quiet - 2>&1' < /tmp/manifest; then
+            echo "Server matches this commit"
+          else
+            echo "::warning::Server files differ from this commit, see the list above"
+          fi
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/crm

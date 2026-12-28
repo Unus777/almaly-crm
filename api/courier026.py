@@ -122,15 +122,16 @@ def notify_yunus_delivered(
         else:
             text = f"Курьер {who} доставил {label} ({addr})."
         eid = UUID(str(entity_id)) if entity_id else None
-        return push.notify(
-            db,
-            "courier.delivered",
-            text,
-            link_tab,
-            eid,
-            recipient=YUNUS_ID,
-            queue_devices=True,
-        )
+        with db.transaction():
+            return push.notify(
+                db,
+                "courier.delivered",
+                text,
+                link_tab,
+                eid,
+                recipient=YUNUS_ID,
+                queue_devices=True,
+            )
     except Exception:
         logger.exception("notify_yunus_delivered failed")
         return ([], 0, False)

@@ -52,6 +52,28 @@
     window.companyNavigate('courier');
     AlmalyViews.selectShipment(id);
   }
+  function quick(slot,r){
+    if(!r.native)return window.courierPrimary026(slot,r);
+    const from=r.status,depart=['planned','assigned','ready'].includes(from);
+    if(readOnly||!depart&&from!=='in_transit')return;
+    const epoch=Api.getSessionEpoch(),id=r.nativeId;
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='btn pri';
+    btn.textContent=depart?'Выехал':'Вручён';
+    btn.dataset.csAction=depart?'depart':'deliver';
+    btn.onclick=async()=>{
+      const trip=state.rawShipments?.find(s=>s.id===id);
+      if(!btn.isConnected||btn.disabled||!state.live||epoch!==Api.getSessionEpoch()||
+         !trip||trip.state!==from||trip.courier_id!==state.me?.id)return showToast('Обновите рейс');
+      btn.disabled=true;
+      try{
+        if(depart)await AlmalyViews.departShipment(id);
+        else await AlmalyViews.submitReceiptFull(id);
+      }finally{btn.disabled=false}
+    };
+    slot.append(btn);
+  }
   function prepare(courier,tab){
     if(!courier||owner!==state.me?.id)reset();
     if(!courier)return;
@@ -69,8 +91,25 @@
       theme:()=>by('topThemeBtn').click(),refresh:()=>document.querySelector('.co-refresh')?.click(),
       open:r=>r.native?native(r.nativeId):window.openFeedOrder020(r.id),
       openMissing:()=>showToast('Этого рейса уже нет в активном маршруте'),
-      quick:window.courierPrimary026,
-      pdf:r=>{
+      quick,
+      pdf:async(r,button)=>{
+        if(r.native){
+          const shipment=state.rawShipments?.find(s=>s.id===r.nativeId&&s.courier_id===owner);
+          if(!shipment)return showToast('Проверьте назначение рейса');
+          const epoch=Api.getSessionEpoch();
+          button.disabled=true;
+          try{
+            const docs=await window.courierPackingFiles(shipment,button);
+            if(!button.isConnected||epoch!==Api.getSessionEpoch())return;
+            if(!docs.length)return showToast('Лист 1С к рейсу не прикреплён');
+            if(docs.length===1)return await AlmalyOps.openFile(docs[0].id,true);
+            native(r.nativeId);
+            document.querySelector('#pane-courier .field-load')?.click();
+          }catch(error){
+            if(epoch===Api.getSessionEpoch())showToast(Api.friendlyError(error));
+          }finally{button.disabled=false}
+          return;
+        }
         window.openFeedOrder020(r.id);
         const preview=by('modalBody').querySelector('[data-preview-pdf]');
         preview?.click();

@@ -95,7 +95,48 @@
       internalOnly=false;
       window.openFeed020('ordersFeed');
     };
+    renderBottlenecks039($('pane-dash'));
   };
+  function renderBottlenecks039(pane){
+    pane.querySelector('#coBottlenecks')?.remove();
+    if(!state.live||!caps().canSeeOrders)return;
+    const stats=pane.querySelector('.opstats');
+    if(!stats)return;
+    const all=window.allOrderRows023();
+    const openRows=all.filter(r=>r.active&&!r.fbs&&r.channel!=='Заявки');
+    const cleanDriver=r=>{
+      const v=String(r.pool?r.pool.ownerName||'':r.driver||'').trim();
+      return !v||/^(?:не\s+назначен|без\s+курьера|[-–—])$/i.test(v)?'':v;
+    };
+    const noCb=openRows.filter(r=>!(r.has_cb??(r.cb&&r.cb!==r.number))).length;
+    const noCourier=openRows.filter(r=>!r.has_courier&&!cleanDriver(r)&&(!r.internalId||r.delivery)).length;
+    const mismatch=all.filter(r=>r.different||r.ozon_status_mismatch).length;
+    const whIssues=(state.rawJobs||[]).filter(j=>j.state==='issue').length;
+    const bar=document.createElement('section');
+    bar.id='coBottlenecks';
+    bar.className='co-bottlenecks';
+    bar.setAttribute('aria-label','Узкие места сейчас');
+    const items=[
+      ['nocb','Без накладной ЦБ',noCb,'amber',()=>{resetOrders();internalOnly=false;window.openFeedMode039?.('ordersFeed','nocb')}],
+      ['free','Без курьера',noCourier,'amber',()=>{resetOrders();internalOnly=false;window.openFeedMode039?.('ordersFeed','free')}],
+      ['check','Расхождение статусов',mismatch,'red',()=>{resetOrders();internalOnly=false;window.openFeedMode039?.('ordersFeed','check')}],
+      ['wh','Проблемы на складе',whIssues,'red',()=>{
+        if(window.AlmalyViews)window.AlmalyViews.whTab='issue';
+        const target=caps().tabs.includes('warehouse')?'warehouse':caps().tabs.includes('assembly')?'assembly':'orders';
+        window.companyNavigate(target);
+      }]
+    ];
+    for(const [key,title,count,tone,fn] of items){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.dataset.bottleneck=key;
+      btn.dataset.tone=count>0?tone:'zero';
+      btn.innerHTML=`<span>${esc(title)}</span><b>${count}</b>`;
+      btn.onclick=fn;
+      bar.append(btn);
+    }
+    stats.after(bar);
+  }
   let filtersOpen=false;
   function resetOrders(){
     filtersOpen=false;

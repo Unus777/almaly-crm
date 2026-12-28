@@ -2,19 +2,18 @@
    names the state, so no workflow depends on distinguishing the colours. */
 [data-cue],[data-stage]{--cue-bar:transparent;--cue-ink:var(--mut)}
 :is([data-cue="new"],[data-stage="new"]){--cue-bar:#e89c21;--cue-ink:#814600}
-:is([data-cue="route"],[data-stage="route"]){--cue-bar:#5384ea;--cue-ink:#2454ad}
+:is([data-cue="route"],[data-stage="route"],[data-cue="picking"]){--cue-bar:#5384ea;--cue-ink:#2454ad}
 :is([data-cue="done"],[data-stage="done"]){--cue-bar:#279960;--cue-ink:#106440}
 :is([data-cue="problem"],[data-stage="problem"]){--cue-bar:#e35151;--cue-ink:#ab292d}
 :root[data-theme="dark"] :is([data-cue="new"],[data-stage="new"]){--cue-bar:#f2b34e;--cue-ink:#ffca73}
-:root[data-theme="dark"] :is([data-cue="route"],[data-stage="route"]){--cue-bar:#699dff;--cue-ink:#a2c6ff}
+:root[data-theme="dark"] :is([data-cue="route"],[data-stage="route"],[data-cue="picking"]){--cue-bar:#699dff;--cue-ink:#a2c6ff}
 :root[data-theme="dark"] :is([data-cue="done"],[data-stage="done"]){--cue-bar:#42bc89;--cue-ink:#80e1b4}
 :root[data-theme="dark"] :is([data-cue="problem"],[data-stage="problem"]){--cue-bar:#f77474;--cue-ink:#ffabab}
 body [data-cue]{position:relative}
 body [data-cue]::after{
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
-  box-shadow:inset 4px 0 0 var(--cue-bar)
+  content:"";position:absolute;inset:12px auto 12px -1px;width:3px;pointer-events:none;border-radius:0 3px 3px 0;
+  background:var(--cue-bar)
 }
-body [data-cue="problem"]::after{background:color-mix(in srgb,var(--cue-bar) 3%,transparent)}
 body [data-cue] .oc-tag{color:var(--mut)}
 body [data-cue] .cue-text,body .oc-heading .oc-stage[data-stage]{
   font-weight:600;color:var(--cue-ink)
@@ -41,6 +40,27 @@ body [data-cue]:focus-visible,body [data-cue] .s20-row:focus-visible{
   body [data-cue]:not(.sel):hover{border-color:color-mix(in srgb,var(--cue-bar) 45%,var(--line))}
 }
 @media (max-width:480px) {
-  body [data-cue]::after{box-shadow:inset 3px 0 0 var(--cue-bar)}
   body [data-cue] :is(.oc-stage,.state,.native-stage,.pill).cue-text{padding:4px 7px}
 }
+
+/* Same space for the first tile, even when there is no catalogue match. */
+body .oc-sample{
+  position:relative;display:flex;align-items:center;justify-content:center;flex:none;
+  width:44px;min-width:44px;height:44px;border-radius:7px;box-sizing:border-box;
+  background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut);
+  font-size:10px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums
+}
+.oc-sample::before{
+  content:"";position:absolute;width:18px;height:18px;border:1px solid currentColor;border-radius:2px;opacity:.65
+}
+.oc-sample[data-format]::before{top:5px;width:16px;height:16px}
+.oc-sample.oc-wide::before{width:24px;height:12px;top:7px}
+.oc-sample[data-format]::after{content:attr(data-format);position:absolute;bottom:6px;font-size:10px;font-weight:550;line-height:1}
+body .oc-sample .oc-swatch{
+  position:absolute;z-index:1;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:var(--soft)
+}
+.oc-sample .oc-more{
+  position:absolute;z-index:2;right:-5px;bottom:-4px;min-width:20px;text-align:center;padding:2px 4px;
+  background:var(--fg);color:var(--card);border:1px solid var(--card);border-radius:6px;font-size:11px;line-height:1.15;font-style:normal;font-weight:600
+}
+.oc-sample[data-format]:not(:has(img)) .oc-more{top:-4px;bottom:auto}

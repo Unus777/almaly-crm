@@ -13,7 +13,7 @@
 }
 .m20-avatar{
   width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
-  color:var(--tone);background:var(--fade);font-weight:750;font-size:20px
+  color:var(--tone);background:var(--fade);font-weight:600;font-size:20px
 }
 .m20-name b{font-size:18px;letter-spacing:-.03em}
 .m20-next.ic{color:var(--mut);width:17px;height:17px}
@@ -47,7 +47,7 @@
   width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,auto) 18px;align-items:center;
   text-align:left;gap:16px;border-top:1px solid var(--line);padding:14px 20px;font-size:14px
 }
-.m20-row b{font-weight:630}
+.m20-row b{font-weight:600}
 .m20-side{text-align:right;font-size:13px;white-space:pre-wrap;font-variant-numeric:tabular-nums}
 .m20-side b{color:var(--ink2)}
 .m20-pages,.m20-empty{display:flex;align-items:center;gap:10px;padding:14px 20px;font-size:13px;color:var(--mut)}

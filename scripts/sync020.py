@@ -90,7 +90,7 @@ def update(name):
 
 def cycle(markets=True):
     names = ["ozon", "market"] if markets else []
-    if PENDING.exists():
+    if os.environ.get("CRM_LEGACY_SHEETS_SYNC", "1") != "0" and PENDING.exists():
         names.append("sheets")
     for name in names:
         try:

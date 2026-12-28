@@ -14,13 +14,43 @@
   const WH_STATES = {
     new:       { label: "Новое",     tone: "blue",  group: "new" },
     accepted:  { label: "Принят",    tone: "blue",  group: "work" },
-    picking:   { label: "В сборке",  tone: "amber", group: "work" },
+    picking:   { label: "В сборке",  tone: "blue",  group: "work" },
     packed:    { label: "Собран",    tone: "green", group: "packed" },
     issue:     { label: "Проблема",  tone: "red",   group: "issue" },
     shipped:   { label: "Отгружен",  tone: "green", group: "shipped" },
     cancelled: { label: "Отменён",   tone: "red",   group: "closed" },
     returned:  { label: "Возврат",   tone: "amber", group: "closed" },
   };
+
+  const JOB_EXCEPTIONS = {
+    issue: ["Проблема", "Что случилось на складе?", "Сообщить о проблеме"],
+    cancelled: ["Отмена", "Отменить задание склада?", "Отменить задание"],
+    returned: ["Возврат", "Товар вернули на склад?", "Оформить возврат"],
+  };
+
+  function askJobReason(action, reference) {
+    if (document.querySelector(".field-confirm")) return null;
+    const [, title, label] = JOB_EXCEPTIONS[action];
+    const dialog = document.createElement("dialog");
+    dialog.className = "field-confirm";
+    dialog.setAttribute("aria-labelledby", "whQuestion");
+    dialog.innerHTML = `<form method="dialog">
+      <h2 id="whQuestion">${title}</h2><b>${esc(reference)}</b>
+      ${action === "cancelled" ? "<p>Отменится только задание склада. Заказ и рейс останутся без изменений.</p>" : ""}
+      <label class="field">Причина<textarea maxlength="2048" rows="3" required autofocus></textarea></label>
+      <button value="ok" class="btn ${action === "cancelled" ? "danger" : "pri"}" disabled>${label}</button>
+      <button value="cancel" class="btn ghost" formnovalidate>Назад</button></form>`;
+    const input = dialog.querySelector("textarea");
+    input.oninput = () => { dialog.querySelector("[value=ok]").disabled = !input.value.trim(); };
+    document.body.append(dialog);
+    dialog.showModal();
+    return new Promise(resolve => {
+      dialog.onclose = () => {
+        dialog.remove();
+        resolve(dialog.returnValue === "ok" ? input.value.trim() : null);
+      };
+    });
+  }
 
   const SHIP_STATES = {
     planned:    { label: "Запланирован",   tone: "blue" },
@@ -136,30 +166,78 @@
       if (this.hooks?.isLive()) this.loadJobDetail(jobId);
     },
 
-    async transitionJob(jobId, nextState) {
+    canWorkJob(job) {
+      if (!this.hooks?.isLive()) return true;
+      const me = this.hooks.getMe();
+      const code = this.hooks.getWarehouses().find(w => w.id === job.warehouse_id)?.code;
+      return me?.roles?.includes("warehouse") && me.warehouses?.some(w => w === job.warehouse_id || w === code);
+    },
+
+    jobExceptions(job) {
+      if (!job) return [];
+      const worker = this.canWorkJob(job);
+      if (job.state === "shipped") return worker ? ["returned"] : [];
+      if (!["new", "accepted", "picking", "packed", "issue"].includes(job.state)) return [];
+      if (worker) return job.state === "issue" ? ["cancelled"] : ["issue", "cancelled"];
+      const me = this.hooks.getMe();
+      const lead = me?.roles?.some(r => r === "director" || r === "operations");
+      const own = me?.roles?.includes("coordinator") && me.id &&
+        this.hooks.getRawOrders().some(o => o.id === job.order_id && o.coordinator_id === me.id);
+      return lead || own ? ["cancelled"] : [];
+    },
+
+    addJobExceptions(container, job) {
+      const actions = this.jobExceptions(job);
+      if (!actions.length || container.querySelector(".wu-job-actions")) return;
+      const row = document.createElement("div");
+      row.className = "wu-job-actions";
+      for (const action of actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn ghost sm";
+        button.dataset.whAct = action;
+        button.textContent = JOB_EXCEPTIONS[action][0];
+        button.onclick = event => {
+          event.stopPropagation();
+          this.transitionJob(job.id, action, button);
+        };
+        row.append(button);
+      }
+      container.append(row);
+    },
+
+    async transitionJob(jobId, nextState, trigger) {
       const key = `wh-${jobId}-${nextState}`;
-      if (this._busy.has(key)) return;
+      const lock = `wh-${jobId}`;
+      if (this._busy.has(lock) || location.pathname === "/cabinet" || Api?.preview) return;
       let comment;
-      if (nextState === "issue") {
-        comment = prompt("Опишите проблему (бой, недостача, несоответствие):");
-        if (!comment || !comment.trim()) return;
-        comment = comment.trim();
-      } else if (nextState === "cancelled") {
-        comment = prompt("Причина отмены заказа (необязательно):");
-        if (comment === null) return;
-        comment = comment.trim() || "Отмена заказа";
-      } else if (nextState === "returned") {
-        comment = prompt("Причина возврата (бой, отказ клиента и т.д.):");
-        if (!comment || !comment.trim()) return;
-        comment = comment.trim();
+      if (JOB_EXCEPTIONS[nextState]) {
+        const getJob = () => this.hooks.getRawJobs().find(j => j.id === jobId);
+        const job = getJob();
+        if (!this.jobExceptions(job).includes(nextState)) return;
+        const {state, document_version_id, warehouse_id} = job;
+        const epoch = Api?.getSessionEpoch?.();
+        const doc = this.hooks.getRawDocs().find(d => d.id === document_version_id);
+        const ref = this.hooks.getMe()?.board?.marketplaceJobs?.[jobId]?.cb || doc?.number_1c;
+        const warehouse = this.hooks.getWarehouses().find(w => w.id === warehouse_id);
+        comment = await askJobReason(nextState, [ref || `Задание ${jobId.slice(0, 8)}`, warehouse?.name].filter(Boolean).join(" · "));
+        if (!comment) return;
+        const current = getJob();
+        if (!trigger?.isConnected || trigger.disabled || !trigger.closest(".pane.active") ||
+            epoch !== Api?.getSessionEpoch?.() || this._busy.has(lock) || !current || current.state !== state ||
+            current.document_version_id !== document_version_id || current.warehouse_id !== warehouse_id ||
+            !this.jobExceptions(current).includes(nextState)) {
+          return this.hooks.toast?.("Данные обновились. Проверьте задание.");
+        }
       }
       this._busy.add(key);
+      this._busy.add(lock);
       try {
         if (this.hooks?.isLive()) {
           await Api.patchWarehouseJob(jobId, nextState, comment);
           delete this.jobDetailCache[jobId];
           await this.hooks?.syncLive?.({ silent: true });
-          await this.loadJobDetail(jobId);
+          if (this.selectedJobId === jobId && !this.jobDetailCache[jobId]) await this.loadJobDetail(jobId);
           this.hooks?.toast?.(`Статус задания: ${(WH_STATES[nextState] || {}).label || nextState}`);
         } else {
           const jobs = this.hooks?.getRawJobs?.() || [];
@@ -172,7 +250,21 @@
         this.hooks?.toast?.(Api.friendlyError(e));
       } finally {
         this._busy.delete(key);
+        this._busy.delete(lock);
       }
+    },
+
+    formatJobRef(job, d, o, prefix = "Задание") {
+      const mp = (typeof state !== "undefined" && state.me?.board?.marketplaceJobs?.[job?.id]) || null;
+      if (mp?.cb) return mp.cb;
+      if (d?.number_1c) return d.number_1c;
+      if (d?.document_key && !/^[0-9a-f-]{32,}$/i.test(d.document_key)) return d.document_key;
+      if (mp?.number) return `Заказ #${mp.number}`;
+      if (o?.number) return `Заказ #${o.number}`;
+      const raw = String(job?.id || "");
+      if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(raw)) return `${prefix} №${raw.slice(0, 6).toUpperCase()}`;
+      const tail = raw.replace(/^(?:problem|job|wh|test)[-_]*/i, "").slice(0, 8).toUpperCase();
+      return tail ? `${prefix} №${tail}` : prefix;
     },
 
     renderWarehouse() {
@@ -219,9 +311,33 @@
           const wh = whById[j.warehouse_id];
           const det = this.jobDetailCache[j.id]?.job;
           const itemsStr = (det?.items || j.items || []).map(i => `${i.sku} ${i.name}`).join(" ");
-          return (`${doc?.number_1c || ""} ${ord?.number || ""} ${j.ship_on || ""} ${wh?.name || ""} ${j.instructions || ""} ${itemsStr}`).toLowerCase().includes(q);
+          const parsed = Array.isArray(doc?.parsed_lines) ? doc.parsed_lines.map(i => [i?.sku, i?.name].join(" ")).join(" ") : "";
+          return [doc?.number_1c, ord?.number, j.ship_on, wh?.name, j.instructions, itemsStr, doc?.packs_text, parsed]
+            .join(" ").toLowerCase().includes(q);
         });
       }
+
+      this._lastWarehousePrint = {
+        whName: this.whWarehouseFilter !== "all"
+          ? (whById[this.whWarehouseFilter]?.name || "Склад")
+          : (myWarehouses.length === 1 ? (myWarehouses[0].name || "Склад") : "Все склады"),
+        rows: list.map(j => {
+          const doc = docById[j.document_version_id];
+          const ord = ordById[j.order_id];
+          const wh = whById[j.warehouse_id];
+          const det = this.jobDetailCache[j.id]?.job;
+          const items = (det?.items || j.items || []).map(i => `${i.name || i.sku} (${Number(i.planned)} ${i.unit || "уп."})`).join("; ") || doc?.packs_text || "—";
+          return {
+            ref: this.formatJobRef(j, doc, ord, "Задание"),
+            cb: doc?.number_1c || "—",
+            source: wh?.name || "Склад",
+            party: [j.ship_on || "Без даты", j.instructions].filter(Boolean).join(" · "),
+            items,
+            cargo: [doc?.packs_text, doc?.weight_kg ? `${doc.weight_kg} кг` : ""].filter(Boolean).join(" · ") || "—",
+            owner: (WH_STATES[j.state] || WH_STATES.new).label,
+          };
+        }),
+      };
 
       const sel = list.find(j => j.id === this.selectedJobId) || list[0] || null;
       if (sel && sel.id !== this.selectedJobId) this.selectedJobId = sel.id;
@@ -242,36 +358,19 @@
       const renderWhActions = j => {
         if (!j) return "";
         const s = j.state;
-        const caps = typeof window.getCaps === "function" ? window.getCaps() : {};
-        const isWh = Boolean(caps.isWarehouse || (me?.roles || []).includes("warehouse"));
-        const canCancelOnly = !isWh && (caps.isLead || caps.isCoordinator);
-        if (canCancelOnly) {
-          return ["new", "accepted", "picking", "packed", "issue"].includes(s)
-            ? `<div class="wh-act-grid"><button class="btn danger wide" data-wh-act="cancelled" onclick="AlmalyViews.transitionJob('${esc(j.id)}','cancelled')">Отменить задание</button></div>`
-            : "";
-        }
-        const primary =
-          s === "new"      ? `<button class="btn pri wide wh-big-btn" data-wh-act="accepted" onclick="AlmalyViews.transitionJob('${esc(j.id)}','accepted')">Принят в работу</button>` :
+        const primary = !this.canWorkJob(j) ? "" :
+          s === "new"      ? `<button class="btn pri wide wh-big-btn" data-wh-act="accepted" onclick="AlmalyViews.transitionJob('${esc(j.id)}','accepted')">Принять в работу</button>` :
           s === "accepted" ? `<div class="wh-sub-acts">
                                 <button class="btn ok wh-big-btn" data-wh-act="packed" onclick="AlmalyViews.transitionJob('${esc(j.id)}','packed')">Собран</button>
                                 <button class="btn ghost wh-big-btn" data-wh-act="picking" onclick="AlmalyViews.transitionJob('${esc(j.id)}','picking')">В сборке</button>
                               </div>` :
           s === "picking"  ? `<button class="btn ok wide wh-big-btn" data-wh-act="packed" onclick="AlmalyViews.transitionJob('${esc(j.id)}','packed')">Собран</button>` :
           s === "packed"   ? `<button class="btn ok wide wh-big-btn" data-wh-act="shipped" onclick="AlmalyViews.transitionJob('${esc(j.id)}','shipped')">Отгружен</button>` :
-          s === "shipped"  ? `<button class="btn ghost wide" data-wh-act="returned" onclick="AlmalyViews.transitionJob('${esc(j.id)}','returned')">Оформить возврат</button>` :
           s === "issue"    ? `<div class="wh-sub-acts">
                                 <button class="btn pri wh-big-btn" data-wh-act="accepted" onclick="AlmalyViews.transitionJob('${esc(j.id)}','accepted')">Вернуть в работу</button>
                                 <button class="btn ok wh-big-btn" data-wh-act="packed" onclick="AlmalyViews.transitionJob('${esc(j.id)}','packed')">Собран</button>
                               </div>` : "";
-        const secondary = ["new", "accepted", "picking", "packed"].includes(s)
-          ? `<div class="wh-sub-acts">
-               <button class="btn danger" data-wh-act="issue" onclick="AlmalyViews.transitionJob('${esc(j.id)}','issue')">Проблема</button>
-               <button class="btn ghost" data-wh-act="cancelled" onclick="AlmalyViews.transitionJob('${esc(j.id)}','cancelled')">Отмена заказа</button>
-             </div>`
-          : s === "issue"
-          ? `<button class="btn ghost wide" data-wh-act="cancelled" onclick="AlmalyViews.transitionJob('${esc(j.id)}','cancelled')">Отмена заказа</button>`
-          : "";
-        return `<div class="wh-act-grid">${primary}${secondary}</div>`;
+        return `<div class="wh-act-grid">${primary}</div>`;
       };
 
       const stepOrder = ["new", "accepted", "picking", "packed", "shipped"];
@@ -312,7 +411,8 @@
               ["shipped", `Отгружено (${cnt.shipped})`],
               ["closed", `Отмена / Возврат (${cnt.closed})`],
             ].map(([id, lbl]) => `<button class="chip" aria-pressed="${this.whTab === id}" onclick="AlmalyViews.whTab='${id}';AlmalyViews.renderWarehouse()">${lbl}</button>`).join("")}
-            ${isLive && ((me?.roles || []).some(r => ["director", "operations", "coordinator"].includes(r))) ? `<button class="btn pri sm" style="margin-left:auto" onclick="window.openWarehouseDispatch027?.()">+ Задача на склад (PDF)</button>` : ""}
+            ${list.length ? `<button type="button" class="chip" onclick="window.printWarehouseSheet039?.()">Печать реестра (${list.length})</button>` : ""}
+            ${isLive && ((me?.roles || []).some(r => ["director", "operations", "coordinator"].includes(r))) ? `<button class="btn pri sm" style="margin-left:auto;min-height:40px" onclick="window.openWarehouseDispatch027?.()">+ Задача на склад (PDF)</button>` : ""}
           </div>
           ${myWarehouses.length > 1 ? `
           <div class="chips">
@@ -333,7 +433,7 @@
               <article class="ocard ${isSel ? 'sel' : ''}" data-entity-id="${esc(j.id)}" onclick="AlmalyViews.selectJob('${esc(j.id)}')">
                 <div class="ocard-top">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <span class="pill cb">${esc(doc?.number_1c || (ord ? `Заказ #${ord.number}` : `Задание ${String(j.id).slice(0, 6)}`))}</span>
+                    <span class="pill cb">${esc(this.formatJobRef(j, doc, ord, "Задание"))}</span>
                     <span class="pill ${st.tone}">${st.label}</span>
                   </div>
                   <span class="mono" style="font-size:12.5px;color:var(--mut)">${esc(j.ship_on || "Без даты")}</span>
@@ -358,7 +458,7 @@
                   <svg class="ic" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
                 </span>
                 <div class="grow">
-                  <h2>${esc(selDoc?.number_1c || (selOrd ? `Заказ #${selOrd.number}` : `Сборка ${String(selFull.id).slice(0, 8)}`))}</h2>
+                  <h2>${esc(this.formatJobRef(selFull, selDoc, selOrd, "Сборка"))}</h2>
                   <small>${esc(selWh?.name || "Склад")} · Дата отгрузки: ${esc(selFull.ship_on || "—")}</small>
                 </div>
                 <span class="pill ${selSt.tone}">${selSt.label}</span>
@@ -376,14 +476,14 @@
               ${selFull.state === "issue" && selFull.issue_comment ? `<div class="opnote warn"><b>Проблема:</b>&nbsp;${esc(selFull.issue_comment)}</div>` : ""}
 
               <div class="facts">
-                <div><span>Упаковок</span><b>${selTotalPacks || (selDoc?.packs_text || "—")}</b></div>
+                <div><span>Упаковок</span><b>${selTotalPacks || esc(selDoc?.packs_text || "—")}</b></div>
                 <div><span>Вес</span><b>${selDoc?.weight_kg ? `${selDoc.weight_kg} кг` : "—"}</b></div>
                 <div><span>Ответственный</span><b>${esc(selAssignee)}</b></div>
               </div>
 
               <div class="detail-box">
                 <span style="font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase">Позиции к сборке</span>
-                ${this.jobDetailLoading.has(selFull.id) ? `<div class="skel"></div><div class="skel"></div>` :
+                ${!detWrap && this.jobDetailLoading.has(selFull.id) ? `<div class="skel"></div><div class="skel"></div>` :
                   detWrap?.error ? `<div class="err-box">${esc(detWrap.error)}</div>` :
                   selItems.length ? selItems.map(i => `
                     <div class="detail-kv" style="padding:6px 0">
@@ -439,6 +539,7 @@
           </div>
         </div>
       `;
+      if (selFull) this.addJobExceptions(pane.querySelector(".wh-act-grid"), selFull);
       const wi = document.getElementById("whSearch");
       if (wi) wi.oninput = e => {
         this.whQuery = e.target.value;

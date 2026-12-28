@@ -164,7 +164,7 @@
   function ensureDispatch(){
     if(state.tab!=='dispatch')return;
     if(!frame){
-      frame=document.createElement('iframe');frame.title='Доставки по дням';
+      frame=document.createElement('iframe');frame.title='Доставки по дням';frame.allowFullscreen=true;
       frame.onload=feedFrame;frame.src='/dispatch/';extra.append(frame);
     }else feedFrame();
   }

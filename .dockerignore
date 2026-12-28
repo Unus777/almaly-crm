@@ -13,6 +13,8 @@
 !unified/*.css
 !unified/*.js
 !unified/*.html
+!unified/tiles037/
+!unified/tiles037/*.webp
 !unified/dispatch/
 !unified/dispatch/*.css
 !unified/dispatch/*.js

@@ -24,6 +24,7 @@ WEB = ROOT / "web"
 TRAINING = ROOT / ".local" / "company-training"
 Channel = Literal["Авито", "Ozon", "Яндекс Маркет", "Дилер", "Обычный", "Опт", "Шоурум"]
 UNIFIED = ROOT / "unified"
+TRAINING_UI = ROOT / "scripts/training"
 ChannelMap = dict[UUID, Annotated[list[Channel], Field(min_length=1)]]
 
 
@@ -55,11 +56,19 @@ def channel_rules(training, connect):
     return {k: list(dict.fromkeys(v)) for k, v in rules.items()}
 
 
+def ui_directory(unified):
+    if unified:
+        return UNIFIED
+    # Training has its own sign-in flow and never calls the production board.
+    delivery_ui = DELIVERY / "company"
+    return delivery_ui if (delivery_ui / "head.html").is_file() else TRAINING_UI
+
+
 def shell(training, unified=False):
     # The original CRM components need the panes, forms and dialog IDs in this template.
     html = (WEB / "index.html").read_text()
     html = "\n".join(line for line in html.splitlines() if "unpkg.com/" not in line)
-    folder = UNIFIED if unified else DELIVERY / "company"
+    folder = ui_directory(unified)
     head = (folder / "head.html").read_text()
     assets = (folder / "modules.html").read_text()
     for marker in (
@@ -143,9 +152,19 @@ def create_app(*, training=False, unified=False, auto_sync=False):
             return JSONResponse({"detail": "preview_read_only"}, 403)
         if unified and request.url.path.startswith(("/api/bridge", "/training")):
             return Response(status_code=404)
-        if request.method not in ("GET", "HEAD") and request.headers.get(
-            "origin"
-        ) not in (None, str(request.base_url).rstrip("/")):
+        origin = request.headers.get("origin")
+        # Apps Script calls only the two MAX intake routes, both protected by a bearer token.
+        max_request = (
+            unified
+            and request.method == "POST"
+            and origin == "https://script.google.com"
+            and request.url.path in {"/api/integrations/max/events", "/api/integrations/max/documents"}
+        )
+        if (
+            request.method not in ("GET", "HEAD")
+            and origin not in (None, str(request.base_url).rstrip("/"))
+            and not max_request
+        ):
             return JSONResponse({"detail": "origin_forbidden"}, 403)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
@@ -194,21 +213,31 @@ def create_app(*, training=False, unified=False, auto_sync=False):
             media_type="text/javascript",
         )
 
+    folder = ui_directory(unified)
+    if folder == TRAINING_UI:
+        @app.get("/training-assets/{asset}")
+        def training_assets(asset: str):
+            if asset not in ("streets.js", "atlas.js", "atlas.css"):
+                raise HTTPException(404)
+            return FileResponse(UNIFIED / asset)
+
     @app.get("/dispatch/")
     def dispatch():
         if unified:
             return FileResponse(UNIFIED / "dispatch/index.html")
+        if folder == TRAINING_UI:
+            return FileResponse(folder / "dispatch.html")
         return HTMLResponse(page(DELIVERY))
 
     @app.get("/dispatch/{asset}")
     def delivery_asset(asset: str):
         if asset not in ("style.css", "manager.css", "days.js"):
             raise HTTPException(404)
-        return FileResponse((UNIFIED / "dispatch" if unified else DELIVERY) / asset)
+        return FileResponse((UNIFIED / "dispatch" if folder in (UNIFIED, TRAINING_UI) else DELIVERY) / asset)
 
     app.mount(
         "/company",
-        StaticFiles(directory=UNIFIED if unified else DELIVERY / "company"),
+        StaticFiles(directory=folder),
         name="company",
     )
     if unified:

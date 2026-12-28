@@ -187,18 +187,21 @@
   }
   const current=r=>r.active&&r.courier026?.stage!=='delivered';
   const routeModes={all:'Все',active:'В работе',today:'Сегодня',unscheduled:'Без даты',archive:'Завершены'};
-  const moscowDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'});
-  const isToday=r=>r.day?r.day===moscowDate.format(new Date()):r.date_bucket==='today';
   const deliveryOpen=r=>current(r)&&!r.fbs&&r.channel!=='Заявки';
+  const dateBucket=r=>orderCue.bucket(r.day||r.delivery_date,r.window);
+  const isToday=r=>dateBucket(r)==='today';
   const modes={
     pool:freeTrip,poolLate:lateTrip,
-    today:r=>current(r)&&isToday(r),
-    other:r=>deliveryOpen(r)&&!isToday(r),
-    nocb:r=>deliveryOpen(r)&&!(r.has_cb??(r.cb&&r.cb!==r.number||r.doc)),
-    unscheduled:r=>current(r)&&!r.day,
+    today:r=>deliveryOpen(r)&&isToday(r),
+    other:r=>deliveryOpen(r)&&dateBucket(r)==='other',
+    overdue:r=>deliveryOpen(r)&&dateBucket(r)==='overdue',
+    nocb:r=>deliveryOpen(r)&&!(r.has_cb??(r.cb&&r.cb!==r.number)),
+    unscheduled:r=>deliveryOpen(r)&&dateBucket(r)==='none',
     all:r=>true,active:r=>r.active,archive:r=>!r.active,
-    fbs:r=>!!r.fbs,free:r=>deliveryOpen(r)&&!driver(r),pdf:r=>r.doc,check:r=>r.different
+    fbs:r=>!!r.fbs,free:r=>deliveryOpen(r)&&!r.has_courier&&!driver(r)&&(!r.internalId||r.delivery),
+    pdf:r=>r.doc,check:r=>r.different
   };
+  const quickModes={active:'Все активные',today:'На сегодня',nocb:'Без ЦБ',other:'На другую дату',free:'Без курьера'};
   const scopes={all:'Все',active:'В работе',archive:'Архив'};
   const decimal = value => {
     const n=Number(String(value??'').replace(/\s/g,'').replace(',','.'));
@@ -260,16 +263,11 @@
   };
   function cardData(r,o,caps){
     const first=items(r)[0]||{};
-    const sku=first.art||first.offer||first.offer_id||first.sku||first.article;
-    const product=first.name||first.product_name||o?.itemsSummary;
+    const sku=article(first);
+    const product=first.name||first.product_name||firstLine(o?.itemsSummary);
     const label=deliveryTime(r);
     const warehouse=poolStage(r);
-    let courier=r.fbs?'Забирает Ozon':driver(r);
-    if(freeTrip(r))courier='Ждёт курьера';
-    else if(!courier&&r.active&&!warehouse){
-      if(r.delivery)courier='Без курьера';
-      else if(!r.internalId&&r.channel!=='Заявки')courier='Нет рейса в доставке';
-    }
+    const courier=r.fbs?'Забирает Ozon':driver(r)||(modes.free(r)?'Без курьера':'');
     const stocks=o?.warehouses?.map(code=>state.warehouses?.find(w=>w.code===code)?.name||code);
     const stock=stocks?.length?stocks.join(', '):[...new Set(items(r).map(i=>i.wh).filter(Boolean))].join(', ');
     const load=cargo(r,o);
@@ -283,6 +281,27 @@
   window.tile037=text=>(String(text||'').toUpperCase().match(/\bV[A-Z]+\d{6}\b/g)||[]).find(k=>Object.hasOwn(surfaces,k))||'';
   window.thumb037=sku=>Object.hasOwn(surfaces,sku)?
     '<img class="oc-swatch" src="/company/tiles037/'+sku+'.webp" width="48" height="44" loading="lazy" alt="">':'';
+  const article=item=>item.art||item.offer||item.offer_id||item.sku||item.article;
+  const summaryLines=text=>String(text||'').split('|',1)[0].split(/;\s*|,\s+(?=[^,]* × [\d.,]+ )/);
+  const firstLine=text=>summaryLines(text)[0];
+  function sample(lines,fallbackText,count){
+    if(!lines?.length)lines=summaryLines(fallbackText);
+    const first=lines[0];
+    const raw=first&&typeof first==='object'?
+      join(article(first),first.name||first.product_name,first.format):String(first||'');
+    const text=raw||firstLine(fallbackText);
+    const sku=window.tile037(text);
+    const size=text.match(/(?:^|\D)(\d{2,4})\s*[xх×*]\s*(\d{2,4})(?!\d)/i);
+    const format=size?size.slice(1).map(n=>n>=400&&n%10===0?n/10:n).join('×'):
+      /\bV[A-Z]+612\d{3}\b/i.test(text)?'60×120':/\bV[A-Z]+600\d{3}\b/i.test(text)?'60×60':'';
+    const extra=Math.max(Number(count)||0,lines.length)-1;
+    const hint=format?' data-format="'+format+'"':'';
+    const more=extra>0?'<i class="oc-more">+'+extra+'</i>':'';
+    const html='<span class="oc-sample'+(format==='60×120'?' oc-wide':'')+'"'+hint+'>'+
+      window.thumb037(sku)+more+'</span>';
+    return {sku,html};
+  }
+  window.orderThumb039=(lines,fallbackText='',count=0)=>sample(lines,fallbackText,count).html;
   const channelIcon=name=>{
     if(name==='Ozon')return '<i class="oc-brand oc-oz" aria-hidden="true"></i>';
     if(name==='Яндекс Маркет')return '<i class="oc-brand oc-ym" aria-hidden="true">'+glyph('<path d="M2 16 8 5l1 12 6-10 1 11 6-11" stroke-width="3.3"/>')+'</i>';
@@ -301,34 +320,45 @@
     if(r.courier026||r.delivery&&!r.virtualTrip&&!r.ozon_status_mismatch&&r.status!=='delivering')return 'Рейс · '+label;
     return 'Площадка · '+label;
   }
-  function tile({r,id,sku,product,label,courier,stock,load,pay,cue,warehouse:stage}){
-    const ref=r.cb&&r.cb!==r.number?r.cb:r.doc?'Лист 1С':deliveryOpen(r)&&market(r)?'Без ЦБ':'';
+  function dueLabel(r,label){
+    const bucket=deliveryOpen(r)?dateBucket(r):'none';
+    const tag={today:'Сегодня',other:'Другая дата',overdue:'Просрочен'}[bucket];
+    const day=r.day||r.delivery_date;
+    const short=orderCue.shortWindow(cleanWindow(r.window));
+    const range=short!==r.window&&/\d{2}\.\d{2}/.test(short);
+    const date=orderCue.validDay(day)&&bucket!=='today'?iso(day).slice(0,5):'';
+    const slot=short==='Время не указано'||/^00:00\s*[-–—]\s*23:59$/.test(short)?'':short;
+    const text=range?short:join(date,slot)||(!tag?label:'');
+    return `<span class="oc-when" title="${esc(label)}">${tag?'<span class="oc-'+bucket+'">'+tag+'</span>':''}${text?'<span>'+esc(text)+'</span>':''}</span>`;
+  }
+  function tile({r,o,id,sku,product,label,courier,stock,load,pay,cue,warehouse:stage}){
+    const noCb=modes.nocb(r),overdue=modes.overdue(r);
+    const ref=noCb?'Без ЦБ':r.cb&&r.cb!==r.number?r.cb:r.doc?'Лист 1С':'';
     const alert=window.deliveryMismatch037?.(r)||(r.different?'<span class="oc-conflict">Статус на площадке отличается</span>':'');
     const assign=window.deliveryAction037?.(r)||'';
-    const face=window.tile037(sku)||window.tile037(product)||(!sku&&window.tile037(r.packs));
-    const extra=items(r).length>1?' + '+(items(r).length-1):'';
-    const goods=surfaces[face]||product||sku||'';
+    const swatch=sample(items(r),r.packs||product,r.internalId&&o?.itemsCount);
+    const goods=surfaces[swatch.sku]||product||sku||'';
     const text=load.text||(!goods&&r.packs)||(!goods&&'Состав не указан')||'';
     const person=r.name||r.person||'';
     const channelName=titleOf(r);
     const site=stock||(!r.internalId&&r.shop!==r.channel?r.shop:'');
     const primaryWarehouse=stage&&r.warehouseState&&cue.tone!=='problem'&&!r.courier026&&r.active;
-    const main=primaryWarehouse?stage:statusOwner(r,cue.label);
+    const main=primaryWarehouse?stage:statusOwner(r,overdue?cue.label.replace(/^Просрочен · /,''):cue.label);
     const detail=r.internalId?'Открыть заказ':r.channel==='Заявки'?'Заявка':r.invoiceReview?'Сверить':r.doc?'Лист 1С':freeTrip(r)&&r.pool.canAssign?'Назначить':'Открыть заказ';
     const doc=detail==='Лист 1С';
     const action=assign||(doc?'<button class="oc-action" type="button" data-paper="'+esc(id)+'">'+glyph('<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/>')+' Лист 1С</button>':'');
     const stateLabel=primaryWarehouse?statusOwner(r,cue.label):stage&&stage!==main&&stage!==cue.label?(r.warehouseState?'Склад · ':'')+stage:'';
-    const tone=cue.tone==='problem'?cue.tone:main===stage?({packed:'done',picking:'picking',accepted:'picking',shipped:'route',issue:'problem'}[r.warehouseState]||'new'):cue.tone;
+    const tone=cue.tone==='problem'||overdue?'problem':main===stage?({packed:'done',picking:'picking',accepted:'picking',shipped:'route',issue:'problem'}[r.warehouseState]||'new'):cue.tone;
     return `<article class="oc-tile${action?' oc-quick':''}" data-cue="${tone}">
       <button type="button" class="s20-row" data-id="${esc(id)}"${r.internalId?' data-internal="'+esc(r.internalId)+'"':''}>
         <span class="oc-pair"><span class="oc-tag">${channelIcon(r.channel)}${esc(channelName)}</span><span class="oc-stage cue-text">${esc(main)}</span></span>
-        <span class="oc-pair oc-number"><b>${esc(r.number||r.cb||'Без номера')}</b><span>${esc(ref||'')}</span></span>
-        ${alert}<span class="oc-pair oc-who"><span class="oc-client${person?'':' oc-unknown'}">${esc(person||'Получатель не указан')}</span><span class="oc-when">${esc(label)}</span></span>
+        <span class="oc-pair oc-number"><b>${esc(r.number||r.cb||'Без номера')}</b><span${noCb?' class="oc-missing"':''}>${esc(ref)}</span></span>
+        ${alert}<span class="oc-pair oc-who"><span class="oc-client${person?'':' oc-unknown'}">${esc(person||'Получатель не указан')}</span>${dueLabel(r,label)}</span>
         <span class="oc-line oc-address">${pin}<strong>${esc(r.address||noAddress(r))}</strong></span>
-        <span class="oc-cargo">${window.thumb037(face)}<span>${goods?'<span class="oc-product">'+esc(goods+extra)+(sku&&sku!==goods?' <small>'+esc(sku)+'</small>':'')+'</span>':''}
+        <span class="oc-cargo">${swatch.html}<span>${goods?'<span class="oc-product">'+esc(goods)+(sku&&sku!==goods?' <small>'+esc(sku)+'</small>':'')+'</span>':''}
           <span class="oc-load${load.info?' x22-total':''}">${esc(text)}</span></span></span>
         ${stateLabel?'<span class="oc-warehouse">'+esc(stateLabel)+'</span>':''}
-        <span class="oc-pair oc-ship"><span class="oc-line">${site?box:''}${esc(site||'')}</span><span>${esc(courier)}</span></span>
+        <span class="oc-pair oc-ship"><span class="oc-line">${site?box:''}${esc(site||'')}</span><span${modes.free(r)?' class="oc-missing"':''}>${esc(courier)}</span></span>
         <span class="oc-bottom"><span class="oc-pay ${pay.tone||''}">${esc(pay.label||'')}</span>
           ${action?'':'<span class="oc-action">'+esc(detail)+'</span>'}
         </span>
@@ -401,28 +431,35 @@
     const slice=rows.slice(f.page*50,f.page*50+50);
     const cell=(value,index)=>{
       const text=String(value??'');
+      const label=' data-label="'+esc(sheet[0][index]||'')+'"';
       if(key==='assignlog' && index===1 && text.length>80)
-        return '<td class="s20-task"><details><summary><span>'+esc(text)+'</span></summary></details></td>';
-      return '<td>'+esc(text)+'</td>';
+        return '<td class="s20-task"'+label+'><details><summary><span>'+esc(text)+'</span></summary></details></td>';
+      return '<td'+label+'>'+esc(text)+'</td>';
     };
-    const table=()=>'<div class="s20-table"><table><thead><tr>'+sheet[0].map(t=>'<th>'+esc(t)+'</th>').join('')+
+    const table=()=>'<div class="s20-table" data-sheet="'+key+'"><table><thead><tr>'+sheet[0].map(t=>'<th scope="col">'+esc(t)+'</th>').join('')+
       '</tr></thead><tbody>'+slice.map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+'</tbody></table></div>';
     pane.querySelector('.s20-content').innerHTML=rows.length?(sheet?table():cardList(key,rows,slice)):
       '<div class="s20-empty">Нет записей по заданным условиям'+
       (q||f.driver||f.channel||f.mode!=='all'?'<button class="btn sm" data-show-all>Показать все</button>':'')+'</div>';
 
+    const visibleMode=pane.querySelector('.s20-quick [aria-pressed=true]');
     const filterCount=[f.driver,f.channel,f.branch&&f.branch!==Object.keys(b.books||{})[0],
-      f.mode!=='all'&&!(key==='routes'&&f.mode==='active')].filter(Boolean).length;
+      f.mode!=='all'&&!(key==='routes'&&f.mode==='active')&&!visibleMode].filter(Boolean).length;
     const toggle=pane.querySelector('[data-filters]');
     if(toggle){
       toggle.querySelector('span').textContent=filterCount?'Фильтры · '+filterCount:'Фильтры';
       toggle.classList.toggle('has-filter',filterCount>0);
-      const applied=[...pane.querySelectorAll('select[data-field]')].filter(el=>el.value&&el.value!=='all'&&el.dataset.field!=='branch')
+      const applied=[...pane.querySelectorAll('select[data-field]')].filter(el=>el.value&&el.value!=='all'&&!(visibleMode&&el.dataset.field==='mode'))
         .map(el=>el.selectedOptions[0]?.textContent).filter(Boolean);
       const summary=pane.querySelector('.s20-applied');
       summary.textContent=join(...applied);
       summary.hidden=!summary.textContent;
       pane.querySelector('[data-results]').textContent=rows.length?'Показать · '+records(rows.length):'Нет записей';
+    }
+    const printBtn=pane.querySelector('[data-print-feed]');
+    if(printBtn){
+      printBtn.hidden=!rows.length;
+      printBtn._rows=rows;
     }
     pane.querySelector('.s20-page').innerHTML='<span>'+(last?(f.page*50+1)+'–'+(f.page*50+slice.length)+' из '+rows.length:records(rows.length))+'</span>'+(last?
       '<button data-step="-1" '+(!f.page?'disabled':'')+'>Назад</button>'+(f.page+1)+' / '+(last+1)+
@@ -431,14 +468,67 @@
   window.openFeed020 = (key,query='') => {
     const tab=key==='ordersFeed'?'orders':key;
     if(!state.live||!Object.hasOwn(feeds,key)||!getCaps().tabs.includes(tab))return;
-    filters.set(key,defaults(String(query)));
+    if(query)filters.set(key,defaults(String(query)));
+    else filters.delete(key);
     window.companyNavigate(tab);
+  };
+  window.openFeedMode039 = (key,mode='active') => {
+    const tab=key==='ordersFeed'?'orders':key;
+    if(!state.live||!Object.hasOwn(feeds,key)||!getCaps().tabs.includes(tab))return;
+    const f=defaults();
+    f.mode=mode;
+    filters.set(key,f);
+    window.companyNavigate(tab);
+  };
+  window.openPrintRegistry039 = (title,subtitle,list=[]) => {
+    if(!list.length)return showToast('Нет записей для печати');
+    let dlg=$('printReg039');
+    if(!dlg){
+      dlg=document.createElement('dialog');
+      dlg.id='printReg039';
+      dlg.className='print-reg039';
+      dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+      document.body.append(dlg);
+    }
+    const stampNow=new Date().toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    dlg.innerHTML=`<div class="pr039-box">
+      <header class="pr039-head">
+        <div><h2>${esc(title)}</h2><small>${esc(join(subtitle,'Сформировано '+stampNow+' МСК'))}</small></div>
+        <div class="pr039-actions">
+          <button type="button" class="btn pri sm" data-pr-run>Печать / PDF</button>
+          <button type="button" class="btn ghost sm" data-pr-close>Закрыть</button>
+        </div>
+      </header>
+      <div class="pr039-wrap">
+        <table class="pr039-table">
+          <thead><tr><th>№ заказа</th><th>1С (ЦБ)</th><th>Канал / Склад</th><th>Клиент / Адрес / Дата</th><th>Состав</th><th>Груз</th><th>Курьер / Статус</th></tr></thead>
+          <tbody>${list.map(row=>`<tr>
+            <td><b>${esc(row.ref||'—')}</b></td>
+            <td>${esc(row.cb||'Без ЦБ')}</td>
+            <td>${esc(row.source||'—')}</td>
+            <td>${esc(row.party||'—')}</td>
+            <td>${esc(row.items||'—')}</td>
+            <td>${esc(row.cargo||'—')}</td>
+            <td>${esc(row.owner||'—')}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+    dlg.querySelector('[data-pr-close]').onclick=()=>dlg.close();
+    dlg.querySelector('[data-pr-run]').onclick=()=>window.print();
+    if(!dlg.open)dlg.showModal();
+  };
+  window.printWarehouseSheet039 = () => {
+    const p=window.AlmalyViews?._lastWarehousePrint;
+    if(!p?.rows?.length)return showToast('Нет заданий для печати');
+    window.openPrintRegistry039('Реестр сборки · '+p.whName,'Заданий: '+p.rows.length,p.rows);
   };
   window.renderFeed020 = (key,optionalPane) => {
     if(!state.live)return;
     const b=board(), pane=optionalPane||$('pane-'+key);
     if(!pane)return;
-    const f=filters.get(key)||{...defaults(),mode:['routes','ordersFeed'].includes(key)&&rowsFor(key).some(current)?'active':'all'};
+    const f=filters.get(key)||defaults();
+    if(!filters.has(key)&&(key==='ozonFeed'||['routes','ordersFeed'].includes(key)&&rowsFor(key).some(current)))f.mode='active';
     filters.set(key,f);panes.set(key,pane);
     const sheet=journal(key,b,f);
     const feed=rowsFor(key).filter(r=>matches(key,r));
@@ -467,7 +557,7 @@
     const branch=key==='journal'?'<select aria-label="Точка" data-field="branch">'+
       Object.keys(b.books).map(k=>option(k,k,f.branch)).join('')+'</select>':'';
     const stateOptions={all:'Все заказы',active:'В работе',...poolModes,attention:'Требуют внимания',archive:'Архив',...(feed.some(r=>r.fbs)?{fbs:'Склад FBS'}:{}),
-      ...(key==='portal'?{}:{today:'Сегодня',other:'Другие даты и без даты',nocb:'Без ЦБ',pdf:'С накладной',free:'Без курьера',check:'Разные статусы'})};
+      ...(key==='portal'?{}:{today:'На сегодня',other:'На другую дату',overdue:'Просрочено',unscheduled:'Без даты',nocb:'Без ЦБ',pdf:'С накладной',free:'Без курьера',check:'Разные статусы'})};
     const select=(title,field,options)=>`<select aria-label="${title}" data-field="${field}">${options}</select>`;
     const channelFilter=channels.length?select('Канал','channel',option('','Все каналы',f.channel)+
       channels.map(n=>option(n,n,f.channel)).join('')):'';
@@ -476,17 +566,20 @@
       '<optgroup label="Статус заказа">'+stages.map(n=>option('stage:'+n,n,f.mode)).join('')+'</optgroup>');
     const driverFilter=drivers.length&&key!=='routes'?select('Курьер','driver',option('','Все курьеры',f.driver)+
       drivers.map(n=>option(n,n,f.driver)).join('')):'';
-    const quick=sheet?'':`<div class="s20-scopes" role="group" aria-label="Быстрые фильтры">${Object.entries({...scopeModes,...poolModes})
+    const showQuick=!sheet&&key!=='routes'&&key!=='portal';
+    const chips=(options,primary=false)=>`<div class="s20-scopes${primary?' s20-quick':''}" role="group" aria-label="${primary?'Быстрые фильтры':'Отбор заказов'}">${Object.entries(options)
       .map(([k,label])=>`<button type="button" data-scope="${k}">${label} <span></span></button>`).join('')}</div>`;
+    const secondary={...scopeModes,...poolModes};
+    if(showQuick)delete secondary.active;
     const filterPanel=filterable?`<div class="s20-panel" id="filters-${key}">
       ${channelFilter}${stageFilter}${driverFilter}${branch}${key==='routes'?'<button type="button" data-account>Уведомления</button>':''}
-      ${reset}${quick}<button type="button" data-results></button></div>`:'';
+      ${!sheet&&key!=='portal'&&key!=='routes'?'<button type="button" data-print-feed hidden>Печать реестра</button>':''}${reset}${sheet?'':chips(secondary)}<button type="button" data-results></button></div>`:'';
     pane.innerHTML=`<div class="s20-bar">
       <input type="search" aria-label="Поиск по разделу" placeholder="${sheet?'Поиск по таблице':'Номер, ЦБ, адрес, телефон'}" value="${esc(f.q)}">
-      ${filterable?toggle:reset}${filterPanel}</div>
+      ${filterable?toggle:reset}${filterPanel}${showQuick?chips(quickModes,true):''}</div>
       <div class="s20-applied" hidden></div>
       <div class="s20-meta">${source&&!sheet?'<details class="s20-refresh"><summary>Обновление данных</summary><small>'+esc(source)+' · МСК</small></details>':'<small>'+(source?esc(source)+' · МСК':'')+'</small>'}
-      ${stale?'<span class="oc-conflict">'+stale+' · нет обновлений более 2 ч</span>':''}<div class="s20-page"></div></div>
+      ${stale?'<button type="button" class="oc-conflict s20-stale-link" data-sync-now>'+esc(stale)+' · старше 2 ч · Обновить</button>':''}<div class="s20-page"></div></div>
       <div class="s20-content"></div>`;
     const toggleFilters=()=>{
       f.expanded=!f.expanded;
@@ -505,6 +598,32 @@
       if(!btn)return;
       if(btn.matches('[data-filters],[data-results]'))return toggleFilters();
       if(btn.hasAttribute('data-account'))return openAccountModal();
+      if(btn.hasAttribute('data-sync-now')){
+        const prevText=btn.textContent;
+        btn.disabled=true;
+        btn.textContent='Обновляем…';
+        syncFromLiveApi({silent:true}).then(ok=>{if(ok)showToast('Данные обновлены')})
+          .finally(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=prevText}});
+        return;
+      }
+      if(btn.hasAttribute('data-print-feed')){
+        const list=(btn._rows||[]).map(r=>{
+          const linked=state.orders?.find(o=>o.id===(r.internalId||r.crmOrderId));
+          const c=cardData(r,linked,typeof getCaps==='function'?getCaps():{});
+          const lines=items(r).map(i=>join(i.name||i.product_name,article(i),i.qty&&i.qty+' шт.',i.packs&&i.packs+' уп.')).join('; ')||r.packs||c.product||'—';
+          return {
+            ref:r.number||r.cb||'—',
+            cb:r.cb&&r.cb!==r.number?r.cb:(r.has_cb===false?'Без ЦБ':'—'),
+            source:join(titleOf(r),c.stock),
+            party:join(r.name||r.person,r.address,c.label),
+            items:lines,
+            cargo:c.load.text||'—',
+            owner:join(c.courier,stageOf(r))
+          };
+        });
+        const label=document.getElementById('pageTitle')?.textContent||'Заказы';
+        return window.openPrintRegistry039('Реестр 1С · '+label,records(list.length),list);
+      }
       if(btn.matches('[data-reset],[data-show-all]')){filters.delete(key);if(key!=='routes'||btn.hasAttribute('data-show-all'))filters.set(key,defaults());window.renderFeed020(key,pane)}
       if(btn.dataset.scope){
         f.mode=btn.dataset.scope;
@@ -536,13 +655,15 @@
     if(caps.isPureCourier||caps.isPureWarehouse)return '';
     const o=r.crmOrderId&&state.orders?.find(order=>order.id===r.crmOrderId);
     const pay=payment(r,o,caps);
+    const canCash=o&&window.canAcceptOrderCash?.(o);
+    const cashBtn=canCash?`<button type="button" class="btn ok sm" data-feed-cashpay="${esc(o.id)}">Принять оплату в кассу</button>`:'';
     const priced=o&&(caps.isLead||caps.isCoordinator)&&!o.hasUnpriced&&o.amount>0&&Number.isFinite(o.remaining);
-    if(!priced&&!pay.label)return '';
-    if(!priced)return `<div class="oc-money"><span>Оплата</span><strong class="${pay.tone||''}">${esc(pay.label)}</strong></div>`;
+    if(!priced&&!pay.label&&!cashBtn)return '';
+    if(!priced)return `<div class="oc-money"><div class="oc-pair"><span>Оплата</span><strong class="${pay.tone||''}">${esc(pay.label)}</strong></div>${cashBtn}</div>`;
     return `<section class="oc-money"><div class="oc-pair"><b>Оплата</b><b>${rub(o.amount)}</b></div>
       <progress aria-label="Оплачено" value="${esc(o.paid||0)}" max="${esc(o.amount)}"></progress>
       <div class="oc-pair"><span>Внесено ${rub(o.paid||0)}</span>
-      <span class="${o.remaining>0?'warn':'ok'}">${o.remaining>0?'Остаток '+rub(o.remaining):'Оплачено'}</span></div></section>`;
+      <span class="${o.remaining>0?'warn':'ok'}">${o.remaining>0?'Остаток '+rub(o.remaining):'Оплачено'}</span></div>${cashBtn}</section>`;
   }
   function paper(r){
     if(!r.doc)return '';
@@ -768,6 +889,8 @@
     if(download)download.onclick=()=>pdf(r,download);
     const location=card.querySelector('[data-location]');
     if(location)location.onclick=()=>window.companyMap(['ext-'+r.id]);
+    const cashPay=card.querySelector('[data-feed-cashpay]');
+    if(cashPay)cashPay.onclick=()=>window.openOrderCashPayment?.(cashPay.dataset.feedCashpay);
     if(r.crmOrderId && state.orders?.some(o=>o.id===r.crmOrderId)){
       const local=document.createElement('button');
       local.type='button';

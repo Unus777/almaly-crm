@@ -1,4 +1,5 @@
-.top-in .co-help{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;padding-inline:12px;font-size:13px;font-weight:580}
+.top-in .co-help{display:flex;align-items:center;justify-content:center;gap:0;width:38px;padding:0;font-size:13px;font-weight:580}
+.co-help span{display:none}
 .co-help b{border:1.6px solid currentColor;width:18px;height:18px;display:grid;place-items:center;line-height:1;border-radius:50%;font-size:12px}
 #coGuide{color:var(--ink);background:var(--card);border:1px solid var(--line2);box-shadow:var(--sh3);width:min(450px,94vw);max-height:85dvh;border-radius:21px;padding:22px;margin:auto;overscroll-behavior:contain}
 #coGuide::backdrop{background:#050a1687;backdrop-filter:blur(4px)}
@@ -16,6 +17,20 @@
 .co-people [hidden],#pane-staff [hidden]{display:none!important}
 #coLookup,#coStaff{background:var(--surf2);color:var(--ink);border:1px solid var(--line2);border-radius:11px;width:100%;padding:11px 13px;font-size:16px;margin-bottom:12px}
 .co-work{display:grid;gap:10px}
+.co-bottlenecks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.co-bottlenecks button{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:10px 14px;
+  border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink2);
+  font-size:13px;font-weight:550;text-align:left;font-variant-numeric:tabular-nums
+}
+.co-bottlenecks button:hover{border-color:var(--acc);color:var(--fg)}
+.co-bottlenecks b{font-size:18px;font-weight:600;color:var(--mut)}
+.co-bottlenecks button[data-tone="amber"] b{color:var(--amber)}
+.co-bottlenecks button[data-tone="red"] b{color:var(--red)}
+@media(max-width:959px){
+  .co-bottlenecks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .co-bottlenecks button{padding:8px 10px;font-size:12.5px}
+}
 #pane-dash .coord-queues{flex-wrap:wrap;overflow:visible}
 #pane-dash .co-assigned{cursor:default}
 #pane-dash .crm-left{max-height:none;overflow:visible}

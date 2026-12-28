@@ -2,7 +2,7 @@
 .nc-layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;align-items:start}
 .nc-main{display:grid;gap:12px;min-width:0}
 .nc-side{
-  position:sticky;top:12px;display:grid;gap:10px;padding:12px;border-radius:14px;
+  position:sticky;top:calc(var(--top) + env(safe-area-inset-top) + 12px);display:grid;gap:10px;padding:12px;border-radius:14px;
   background:var(--card);border:1px solid var(--line);min-width:0
 }
 .nc-side-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -30,7 +30,7 @@
 .nc-nav:hover{border-color:var(--acc);color:var(--acc)}
 .nc-week,.nc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .nc-week span{text-align:center;font-size:11px;font-weight:600;color:var(--mut);padding:3px 0;text-transform:uppercase;letter-spacing:.02em}
-.nc-week span:nth-child(6),.nc-week span:nth-child(7){color:var(--red,#c2413b);opacity:.8}
+.nc-week span:nth-child(6),.nc-week span:nth-child(7){color:var(--mut)}
 .nc-day{
   position:relative;aspect-ratio:1/1;min-height:32px;border-radius:9px;border:1px solid transparent;background:transparent;
   color:var(--fg);font:inherit;font-size:13px;cursor:pointer;display:grid;place-items:center;padding:0;
@@ -38,18 +38,18 @@
 }
 .nc-day:hover{background:var(--soft);border-color:var(--line)}
 .nc-day.out{color:var(--mut);opacity:.5}
-.nc-day.today{border-color:var(--acc);font-weight:700}
+.nc-day.today{border-color:var(--acc);font-weight:600}
 .nc-day.today .nc-num{color:var(--acc)}
-.nc-day.sel{background:var(--acc);border-color:var(--acc);color:var(--acc-fg,#fff);font-weight:700;opacity:1}
+.nc-day.sel{background:var(--acc);border-color:var(--acc);color:var(--acc-fg,#fff);font-weight:600;opacity:1}
 .nc-day.sel .nc-num{color:var(--acc-fg,#fff)}
 .nc-day:focus-visible,.nc-nav:focus-visible,.nc-q:focus-visible,.nc-date-btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .nc-badge{
   position:absolute;right:2px;top:2px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;
-  background:var(--acc);color:var(--acc-fg,#fff);font-size:9.5px;font-weight:700;line-height:14px;text-align:center;
+  background:var(--acc);color:var(--acc-fg,#fff);font-size:9.5px;font-weight:600;line-height:14px;text-align:center;
   box-shadow:0 0 0 1.5px var(--card)
 }
 .nc-day.sel .nc-badge{background:var(--acc-fg,#fff);color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
-.nc-day.has:not(.sel) .nc-num{font-weight:650}
+.nc-day.has:not(.sel) .nc-num{font-weight:600}
 
 .nc-side-foot{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
 .nc-all{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 10px;font-size:13px;font-weight:550}
@@ -103,7 +103,7 @@
 .nc-q.nc-clear{color:var(--mut)}
 
 .nc-pop{
-  position:fixed;z-index:10000;width:292px;max-width:calc(100vw - 16px);padding:12px;border-radius:14px;
+  position:fixed;z-index:10000;width:324px;max-width:calc(100vw - 16px);padding:12px;border-radius:14px;
   background:var(--card);border:1px solid var(--line2,var(--line));box-shadow:0 14px 40px rgba(10,16,30,.22);
   display:grid;gap:8px;color:var(--fg);animation:nc-in .12s ease-out
 }
@@ -115,12 +115,15 @@
 @media(max-width:760px){
   .nc-layout{grid-template-columns:minmax(0,1fr);gap:12px}
   .nc-side{position:static;padding:10px}
-  .nc-day{min-height:38px;font-size:14px}
-  .nc-nav{width:38px;height:38px}
-  .nc-today-btn,.nc-collapse{height:34px}
-  .nc-collapse{width:36px}
+  .nc-day{min-height:40px;font-size:14px;aspect-ratio:auto}
+  .nc-week,.nc-days{gap:2px}
+  .nc-chip button{width:40px;height:40px}
+  .nc-link,.nc-all,.nc-date-btn{min-height:40px}
+  .nc-nav{width:40px;height:40px}
+  .nc-today-btn,.nc-collapse{height:40px}
+  .nc-collapse{width:40px}
   .nc-date-btn{flex:1 1 100%;justify-content:flex-start}
-  .nc-q{height:36px}
+  .nc-q{height:40px}
 }
 
 /* карточки: дата отдельной строкой, кнопки действий не переносятся по буквам */

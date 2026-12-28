@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; font-src 'self' data: https://tiles.openfreemap.org; form-action 'none'; base-uri 'none'">
 <title>Алмалы · Доставки по дням</title>
 <link rel="stylesheet" href="/dispatch/style.css">
 <link rel="stylesheet" href="/dispatch/manager.css">
@@ -12,21 +12,32 @@
 </head>
 <body class="mgr company" data-view="orders">
 <main>
-<section id="dispatchDash" class="ld-dash" aria-label="Сводка доставок"></section>
-<section id="dispatchOzonNotice" class="ld-ozon-notice" hidden aria-live="polite"></section>
-<section id="dispatchMapPanel" class="ld-map-panel" aria-label="Карта доставок"></section>
-<div class="o-head" id="ohead">
-    <div class="o-tabs" role="tablist" aria-label="Разделы заказов" id="otabs"></div>
-    <form class="m-search o-search" id="searchBox" role="search"><span data-ic="search"></span>
-      <input id="find" type="search" placeholder="ЦБ, адрес, имя, телефон, отправление" aria-label="Найти заказ" autocomplete="off"></form>
+<section class="dispatch-today" aria-labelledby="dispatchTitle">
+  <div>
+    <h1 id="dispatchTitle">Что сегодня доставить</h1>
+    <div id="dispatchMetrics"></div>
+    <div id="dispatchExtra"></div>
   </div>
-<div id="storeTabs" class="ld-stores" role="tablist" aria-label="Магазины и каналы"></div>
-<div class="dispatch-tools">
-  <select id="dispatchSource" aria-label="Источник заказа"></select>
-  <select id="dispatchCourier" aria-label="Курьер"></select>
-  <button id="dispatchMap" type="button" class="m-btn tint"><span data-ic="map"></span>Карта</button>
-  <button id="dispatchClear" type="button" class="m-btn ghost" hidden>Сбросить</button>
+  <button type="button" id="dispatchTodayMap">
+    <canvas aria-hidden="true"></canvas>
+    <small aria-hidden="true">© OpenStreetMap</small>
+    <span><span id="dispatchMapped"></span><b><span data-ic="fit"></span>Открыть карту</b></span>
+  </button>
+</section>
+<section id="dispatchOzonNotice" class="ld-ozon-notice" hidden aria-live="polite"></section>
+<section id="dispatchMapPanel" class="ld-map-panel collapsed" aria-label="Карта доставок"></section>
+<div class="o-head" id="ohead">
+  <div class="o-tabs" role="tablist" aria-label="Разделы заказов" id="otabs"></div>
+  <form class="m-search o-search" id="searchBox" role="search"><span data-ic="search"></span>
+    <input id="find" type="search" placeholder="ЦБ, адрес, телефон или №" aria-label="Найти заказ" autocomplete="off"></form>
+  <div class="dispatch-tools">
+    <select id="dispatchSource" aria-label="Источник заказа"></select>
+    <select id="dispatchCourier" aria-label="Курьер"></select>
+    <button id="dispatchMap" type="button" class="m-btn tint"><span data-ic="map"></span>Карта</button>
+    <button id="dispatchClear" type="button" class="m-btn ghost" hidden>Сбросить</button>
+  </div>
 </div>
+<div id="storeTabs" class="ld-stores" role="tablist" aria-label="Магазины и каналы"></div>
 <div id="orders" class="o-list" aria-live="polite"></div>
 </main>
 <script>const e = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);

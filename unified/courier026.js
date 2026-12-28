@@ -1,7 +1,8 @@
 // The existing order card and map share the same board key.
 (() => {
   const stages = {assigned:'Новый рейс',accepted:'Принят',agreed:'Согласован',departed:'В пути',arrived:'На месте',delivered:'Доставлен'};
-  const names = {accept:'Принять рейс',agree:'Согласовал с клиентом',depart:'Выехал',arrive:'Я на месте',deliver:'Доставлено',
+  const stepLabels = {accept:'Принять',agree:'Согласовал',depart:'Выехал',arrive:'На месте',deliver:'Вручён'};
+  const names = {accept:'Принять рейс',agree:'Согласовал с клиентом',depart:'Выехал',arrive:'Я на месте',deliver:'Подтвердить вручение',
     note:'Заметка',transfer:'Запросить передачу',decline:'Оставить курьеру'};
   const el=(tag,text,cls='')=>{
     const node=document.createElement(tag);
@@ -73,7 +74,7 @@
     if(c.transfer)box.append(el('div','Запрос на передачу · '+c.transfer),el('p',mine?'До решения менеджера рейс остаётся за вами.':'Для передачи назначьте другого курьера в этой карточке.'));
     if(c.hint)box.append(el('p',c.hint));
     if(c.stage==='delivered'){
-      box.append(el('p','Доставлен'+(c.deliveredAt?' · '+c.deliveredAt:'')+'. Заказ перенесён в «Историю».'));
+      box.append(el('p','Доставлен'+(c.deliveredAt?' · '+c.deliveredAt:'')+'. Заказ перенесён в «Архив».'));
     }
     mountActions(box,r,mine,epoch,false);
   };
@@ -123,6 +124,8 @@
     }
     function choose(action){
       const cmd={action,request_id:Api.uuid(),revision:c.revision};
+      // The named final step on the stop card is itself the courier's confirmation.
+      if(quick&&action==='deliver')return send({...cmd,confirmed:true});
       if(!['note','transfer','deliver','decline'].includes(action))return send(cmd);
       controls.replaceChildren();
       const edit=action==='note'||action==='transfer';
@@ -151,14 +154,20 @@
     }
     function draw(){
       controls.replaceChildren();feedback.textContent='';
-      const list = quick && c.actions.includes('deliver') ? ['deliver'] : c.actions;
-      for(const action of list){
+      for(const action of c.actions){
+        // The API may also allow an early delivery in details. Never make it the primary step.
+        if(quick && action==='deliver' && c.stage!=='arrived')continue;
         if(mine&&action==='depart'&&!CourierShift.canDepart(r))continue;
         if(!Object.hasOwn(names,action)||quick&&['note','transfer','decline'].includes(action))continue;
-        const btn=button(names[action],()=>choose(action),!['note','transfer','decline'].includes(action));
+        const btn=button(quick?stepLabels[action]:names[action],()=>choose(action),!['note','transfer','decline'].includes(action));
         if(action==='deliver')btn.classList.add('cs-deliver-btn');
-        if(quick)btn.dataset.csAction=action;
-        else btn.dataset.c26=action;
+        if(quick){
+          btn.dataset.csAction=action;
+          btn.setAttribute('aria-label',names[action]);
+          controls.append(btn);
+          break;
+        }
+        btn.dataset.c26=action;
         controls.append(btn);
       }
     }

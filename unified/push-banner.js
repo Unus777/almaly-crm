@@ -9,6 +9,14 @@
   const HOUR = 3600 * 1000;
   const SNOOZE_KEY = 'almaly_push_banner_snooze_until';
   const ID = 'pushOptinBanner';
+  const seen = new Set();
+  const person = () => (typeof state === 'undefined' ? window.state : state)?.me?.id;
+  const seenKey = id => 'almaly_push_prompt_shown_' + id;
+  let owner, firstTab;
+  function shown(id) {
+    if (seen.has(id)) return true;
+    try { return localStorage.getItem(seenKey(id)) === '1'; } catch { return false; }
+  }
 
   const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
   const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
@@ -116,22 +124,31 @@
   }
 
   function render(next) {
+    const id = person();
+    if (!loggedIn() || !id || (!el && shown(id))) return;
+    if (!el) {
+      owner = id;
+      firstTab = document.body.dataset.tab;
+      if (!firstTab || firstTab === 'map') return;
+      seen.add(id);
+      try { localStorage.setItem(seenKey(id), '1'); } catch {}
+    }
     mode = next;
     const box = mount();
     box.dataset.mode = next;
     let icon = BELL, text = '', actions = '';
     if (next === 'default') {
-      text = 'Включите уведомления, чтобы сразу получать новые заказы, изменения на складе и рейсы';
+      text = 'Уведомления о заказах';
       actions = '<button type="button" class="btn pri push-optin-main" data-act="enable"' + (busy ? ' disabled' : '') + '>' +
-        (busy ? 'Включаем…' : 'Включить уведомления') + '</button>' +
+        (busy ? 'Включаем…' : 'Включить') + '</button>' +
         '<button type="button" class="btn text push-optin-later" data-act="later"' + (busy ? ' disabled' : '') + '>Позже</button>';
     } else if (next === 'ios') {
       icon = SHARE;
-      text = 'На iPhone уведомления работают с экрана «Домой»: нажмите «Поделиться» → «На экран Домой» и откройте CRM с этой иконки';
+      text = 'Для уведомлений добавьте CRM на экран «Домой» через «Поделиться»';
       actions = '<button type="button" class="btn ghost push-optin-main" data-act="ok-ios">Понятно</button>';
     } else if (next === 'denied') {
       icon = LOCK;
-      text = 'Уведомления заблокированы в браузере — разрешите их в настройках сайта (значок замка в адресной строке)';
+      text = 'Уведомления отключены в браузере';
       actions = '<button type="button" class="btn ghost push-optin-main" data-act="ok-denied">Понятно</button>';
     } else if (next === 'success') {
       icon = CHECK;
@@ -140,10 +157,11 @@
     box.innerHTML = '<div class="push-optin-in">' +
       '<span class="push-optin-ic">' + icon + '</span>' +
       '<div class="push-optin-txt"><span>' + text + '</span>' +
-      (errorText && next === 'default' ? '<small class="push-optin-err">' + errorText + '</small>' : '') +
+      (errorText && next === 'default' ? '<small class="push-optin-err"></small>' : '') +
       '</div>' +
       (actions ? '<div class="push-optin-acts">' + actions + '</div>' : '') +
       '</div>';
+    if (errorText && next === 'default') box.querySelector('.push-optin-err').textContent = errorText;
     box.setAttribute('role', next === 'success' ? 'status' : 'region');
   }
 
@@ -239,7 +257,12 @@
   }
 
   async function evaluate() {
-    if (checking || busy) return;
+    const id = person();
+    if (!id || !loggedIn() || (el && (id !== owner || firstTab !== document.body.dataset.tab))) {
+      remove();
+      return;
+    }
+    if ((!el && shown(id)) || checking || busy) return;
     if (mode === 'success') return;
     checking = true;
     try {
@@ -298,6 +321,9 @@
   const start = () => {
     const obs = new MutationObserver(() => schedule(200));
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+      if (el && firstTab !== document.body.dataset.tab) remove();
+    }).observe(document.body, {attributes:true,attributeFilter:['data-tab']});
     for (const id of ['loginOverlay', 'pwChangeOverlay', 'mainTop']) {
       const node = document.getElementById(id);
       if (node) obs.observe(node, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });

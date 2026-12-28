@@ -21,8 +21,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from scripts import live_sources as source
 from scripts.access019 import NAMES, project
 
-BASE = source.ROOT / "almaly-crm/live"
+BASE = source.PROJECT / "live"
 COMPANY = source.DELIVERY / "pages/company"
+if not COMPANY.is_dir():
+    COMPANY = source.PROJECT / "unified"
 PORT = 8818
 ORIGIN = f"http://127.0.0.1:{PORT}"
 KEY_FILE = source.PRIVATE / "Открыть заказы.html"

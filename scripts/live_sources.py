@@ -9,9 +9,10 @@ from urllib.parse import urlparse
 
 import httpx
 
-ROOT = Path(__file__).resolve().parents[2]
+PROJECT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT.parent
 DELIVERY = ROOT / "ozon-unit-calc"
-PRIVATE = ROOT / "almaly-crm/.local/company-read"
+PRIVATE = PROJECT / ".local/company-read"
 CLIENT = "4749692"
 OZON = "https://api-seller.ozon.ru/v4/posting/fbs/list"
 OZON_GET = "https://api-seller.ozon.ru/v3/posting/fbs/get"

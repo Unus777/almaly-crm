@@ -45,6 +45,10 @@ def cycle(offset):
 
 
 def main():
+    if os.environ.get("CRM_LEGACY_PDF_020", "1") == "0":
+        print(json.dumps({"pdf020": "disabled_by_CRM_LEGACY_PDF_020"}), flush=True)
+        while True:
+            time.sleep(3600)
     os.umask(0o077)
     if not os.getenv("CRM_DATABASE_URL") or not CONFIG.is_file():
         raise SystemExit("VPS PDF configuration missing")

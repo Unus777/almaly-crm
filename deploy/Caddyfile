@@ -1,0 +1,19 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$CRM_DOMAIN} {
+    tls {
+        issuer acme {
+            ca https://acme-v02.api.letsencrypt.org/directory
+        }
+    }
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        X-Frame-Options DENY
+    }
+    header /api/* Cache-Control "private, no-store"
+    reverse_proxy api:8784
+}

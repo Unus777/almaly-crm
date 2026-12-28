@@ -616,16 +616,26 @@ function buildOrderViewModel(o, detail, ctx) {
   };
 }
 
+function fmtPhoneRu(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const d = s.replace(/\D/g, "");
+  const ten = d.length === 11 && (d[0] === "7" || d[0] === "8") ? d.slice(1) : d.length === 10 ? d : "";
+  return ten ? `+7 (${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6, 8)}-${ten.slice(8, 10)}` : s;
+}
+
 function rebuildViewModels() {
   const staffById = Object.fromEntries(state.staff.map(s => [s.id, s.display_name]));
   if (state.me) staffById[state.me.id] = state.me.display_name;
   const whById = Object.fromEntries(state.warehouses.map(w => [w.id, w]));
   const clientById = Object.fromEntries(state.rawClients.map(c => [c.id, c]));
   const dealById = Object.fromEntries(state.rawDeals.map(d => [d.id, d]));
+  const todayDay = typeof todayIso === "function" ? todayIso() : new Date().toISOString().slice(0, 10);
 
   state.clients = state.rawClients.map(c => {
     const cDeals = state.rawDeals.filter(d => d.client_id === c.id);
     const nextOverdue = Boolean(c.next_contact_at && new Date(c.next_contact_at) < new Date());
+    const nextToday = Boolean(!nextOverdue && c.next_contact_at && String(c.next_contact_at).slice(0, 10) === todayDay);
     return {
       ...c,
       id: c.id,
@@ -643,6 +653,7 @@ function rebuildViewModels() {
       first_contact: c.first_contact || "",
       next_contact_at: c.next_contact_at || "",
       nextOverdue,
+      nextToday,
       comment: c.comment || "",
       company_details: c.company_details || null,
       deals: cDeals.length,
@@ -959,12 +970,16 @@ async function syncCashbooksLive(knownBooks = null) {
   state.liveCashbookSummary = summary;
   state.liveCashbookStatements = stmtMap;
 
+  const normCbName = s => String(s || "").replace(/ALMALI\s+OFISE/gi, "ALMALI OFFICE");
+  if (Array.isArray(summary?.cashbooks)) {
+    summary.cashbooks.forEach(b => { if (b?.name) b.name = normCbName(b.name); });
+  }
   const summaryByCode = Object.fromEntries((summary?.cashbooks || []).map(b => [b.code, b]));
   Cashbook.branches = books.map(b => {
     const sb = summaryByCode[b.code];
     const st = stmtMap[b.code];
     return {
-      code: b.code, name: b.name || sb?.name || b.code, kind: b.kind || sb?.kind || "showroom",
+      code: b.code, name: normCbName(b.name || sb?.name || b.code), kind: b.kind || sb?.kind || "showroom",
       openingSafe: roundMoney(sb?.opening_safe ?? st?.opening_safe ?? 0),
       openingElec: roundMoney(sb?.opening_elec ?? st?.opening_elec ?? 0),
       transfersElectronic: Boolean(sb?.transfers_electronic ?? st?.transfers_electronic),
@@ -1693,7 +1708,7 @@ function buildOrderDetailHtml(o, inSheet = false) {
         <div class="detail-kv" style="padding:4px 0"><span>Остаток к оплате</span><b data-order-rem="${esc(o.id)}" class="${o.remaining > 0 ? 'c-neg' : 'c-pos'}">${o.hasUnpriced ? 'Цена не указана' : fmtRub(o.remaining)}</b></div>
         <div class="detail-kv" style="padding:4px 0"><span>Координатор</span><b>${esc(o.manager)}</b></div>
         ${o.salesManager ? `<div class="detail-kv" style="padding:4px 0"><span>Менеджер</span><b>${esc(o.salesManager)}</b></div>` : ""}
-        <div class="detail-kv" style="padding:4px 0"><span>Адрес / тел.</span><b>${esc(o.address)} · ${esc(o.phone)}</b></div>
+        <div class="detail-kv" style="padding:4px 0"><span>Адрес / тел.</span><b>${esc(o.address)} · ${esc(fmtPhoneRu(o.phone) || o.phone)}</b></div>
       </div>
 
       <!-- Состав заказа (загружается on-demand при открытии карточки) -->
@@ -1721,6 +1736,7 @@ function buildOrderDetailHtml(o, inSheet = false) {
       </div>` : ""}
 
       <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${canAcceptOrderCash(o) ? `<button class="btn ok xs" data-order-cashpay="${esc(o.id)}" onclick="openOrderCashPayment('${esc(o.id)}')">Принять оплату в кассу</button>` : ""}
         ${caps.canManageDelivery ? `<button class="btn pri xs" onclick="openUploadPdfModal('${esc(o.id)}')">+ 1С PDF</button>` : ""}
         ${caps.canManageDelivery ? `<button class="btn ghost xs" onclick="AlmalyViews.openCreateWarehouseJobModal('${esc(o.id)}')">+ На склад</button>` : ''}
         ${caps.canManageDelivery ? `<button class="btn ghost xs" onclick="AlmalyViews.openCreateShipmentModal('${esc(o.id)}')">+ Отгрузка / Рейс</button>` : ''}
@@ -2003,8 +2019,8 @@ function renderClientDetailCard(selClient, caps) {
         <div class="detail-kv"><span>Контактное лицо</span><b>${esc(selClient.contact_person || "—")}</b></div>
         <div class="detail-kv">
           <span>Телефон</span>
-          <span style="display:flex;gap:6px;align-items:center">
-            <b class="mono">${esc(selClient.phone || "—")}</b>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+            <b class="mono">${esc(fmtPhoneRu(selClient.phone) || "—")}</b>
             ${selClient.phone ? `<a class="copy-btn" href="tel:${esc(selClient.phone.replace(/[^\d+]/g, ''))}">Позвонить</a><button type="button" class="copy-btn" onclick="copyText('${esc(selClient.phone)}')">Копир.</button>` : ""}
           </span>
         </div>
@@ -2030,7 +2046,7 @@ function renderClientDetailCard(selClient, caps) {
         <div class="line-box" style="margin:0;flex-wrap:wrap;gap:6px">
           <div class="grow" style="min-width:0">
             <b>${esc(ct.name)}</b>
-            <div style="font-size:12px;color:var(--mut)">${esc([ct.phone, ct.email].filter(Boolean).join(" · ") || "Без телефона/email")}</div>
+            <div style="font-size:12px;color:var(--mut)">${esc([fmtPhoneRu(ct.phone), ct.email].filter(Boolean).join(" · ") || "Без телефона/email")}</div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             ${ct.phone ? `<a class="btn ghost xs" href="tel:${esc(ct.phone.replace(/[^\d+]/g, ''))}">Звонок</a><button class="btn ghost xs" onclick="copyText('${esc(ct.phone)}')">Коп.</button>` : ""}
@@ -2137,11 +2153,15 @@ function renderDeals() {
 
   let deals = state.deals.slice();
   let clients = state.clients.slice();
-  if (state.clientKindFilter !== "all") clients = clients.filter(c => c.kind === state.clientKindFilter);
+  const dueClientsCount = state.clients.filter(c => c.nextOverdue || c.nextToday).length;
+  const overdueClientsCount = state.clients.filter(c => c.nextOverdue).length;
+  if (state.clientKindFilter === "due") clients = clients.filter(c => c.nextOverdue || c.nextToday);
+  else if (state.clientKindFilter !== "all") clients = clients.filter(c => c.kind === state.clientKindFilter);
   if (state.dealsQuery.trim()) {
     const q = state.dealsQuery.toLowerCase();
+    const qDigits = q.replace(/\D/g, "");
     deals = deals.filter(d => (`${d.client} ${d.sku} ${d.manager} ${d.city} ${d.source || ""}`).toLowerCase().includes(q));
-    clients = clients.filter(c => (`${c.name} ${c.contact_person} ${c.phone} ${c.email} ${c.inn} ${c.city} ${c.kind}`).toLowerCase().includes(q));
+    clients = clients.filter(c => (`${c.name} ${c.contact_person} ${c.phone} ${fmtPhoneRu(c.phone)} ${c.email} ${c.inn} ${c.city} ${c.kind}`).toLowerCase().includes(q) || (qDigits.length >= 4 && String(c.phone || "").replace(/\D/g, "").includes(qDigits)));
   }
 
   const selDeal = deals.find(d => d.id === state.selectedDealId) || deals[0] || null;
@@ -2156,18 +2176,20 @@ function renderDeals() {
 
   const stageLabel = code => (STAGES.find(s => s.code === code) || { label: code }).label;
   const stageIdx = selDeal ? Math.max(0, STAGES.findIndex(s => s.code === selDeal.stage)) : 0;
+  const splitCrmNav = Boolean(document.querySelector('#sideNav [data-company="clients"]'));
 
   pane.innerHTML = `
     <div class="bar">
       <div class="search">
         <svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="dealSearch" type="search" placeholder="Клиент, товар, ИНН, город или телефон" value="${esc(state.dealsQuery)}">
+        <input id="dealSearch" type="search" placeholder="${state.dealsMode === 'clients' ? 'Клиент, контакт, ИНН, город или телефон' : 'Клиент, товар, менеджер или город'}" value="${esc(state.dealsQuery)}">
       </div>
+      ${splitCrmNav && state.dealsMode === "clients" ? "" : `
       <div class="seg">
         <button aria-selected="${state.dealsMode === 'list'}" onclick="state.dealsMode='list';renderDeals()">Сделки (${deals.length})</button>
         <button aria-selected="${state.dealsMode === 'kanban'}" onclick="state.dealsMode='kanban';renderDeals()">Воронка</button>
-        <button aria-selected="${state.dealsMode === 'clients'}" onclick="state.dealsMode='clients';renderDeals()">Клиенты (${clients.length})</button>
-      </div>
+        ${splitCrmNav ? "" : `<button aria-selected="${state.dealsMode === 'clients'}" onclick="state.dealsMode='clients';renderDeals()">Клиенты (${clients.length})</button>`}
+      </div>`}
     </div>
 
     ${state.dealsMode === "list" ? `
@@ -2251,9 +2273,11 @@ function renderDeals() {
       </div>
     ` : `
       <div class="chips" style="margin-bottom:10px">
-        <button class="chip" aria-pressed="${state.clientKindFilter === 'all'}" onclick="state.clientKindFilter='all';renderDeals()">Все типы</button>
+        <button class="chip" aria-pressed="${state.clientKindFilter === 'all'}" onclick="state.clientKindFilter='all';renderDeals()">Все (${state.clients.length})</button>
+        ${dueClientsCount > 0 || state.clientKindFilter === 'due' ? `<button class="chip" aria-pressed="${state.clientKindFilter === 'due'}" onclick="state.clientKindFilter='due';renderDeals()">Позвонить (${dueClientsCount})</button>` : ""}
         ${CLIENT_KINDS.map(k => `<button class="chip" aria-pressed="${state.clientKindFilter === k}" onclick="state.clientKindFilter='${k}';renderDeals()">${k}</button>`).join("")}
       </div>
+      ${overdueClientsCount > 0 && state.clientKindFilter === "all" ? `<div class="opnote warn" style="margin-bottom:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span>Просрочен следующий контакт у <b>${overdueClientsCount}</b> ${overdueClientsCount === 1 ? 'клиента' : 'клиентов'}</span><button type="button" class="btn ghost xs" style="min-height:40px" onclick="state.clientKindFilter='due';renderDeals()">Показать список</button></div>` : ""}
       <div class="crm-split">
         <div class="crm-left">
           ${clients.map(c => `
@@ -2261,13 +2285,13 @@ function renderDeals() {
               <div class="ocard-top">
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                   <span class="pill blue">${esc(c.kind)}</span>
-                  ${c.nextOverdue ? `<span class="pill red">Просрочен контакт</span>` : ""}
+                  ${c.nextOverdue ? `<span class="pill red">Просрочен контакт</span>` : c.nextToday ? `<span class="pill amber">Контакт сегодня</span>` : ""}
                 </div>
                 <span class="mono" style="font-size:12.5px;color:var(--mut)">${c.inn ? `ИНН ${esc(c.inn)}` : 'Без ИНН'}</span>
               </div>
               <div class="ocard-main">
                 <b>${esc(c.name)}</b>
-                <span>${esc([c.contact_person, c.phone, c.city].filter(Boolean).join(" · ") || "Контакты не заполнены")}</span>
+                <span>${esc([c.contact_person, fmtPhoneRu(c.phone), c.city].filter(Boolean).join(" · ") || "Контакты не заполнены")}</span>
               </div>
               <div class="ocard-foot">
                 <span>Менеджер: ${esc(c.manager)}</span>
@@ -3117,6 +3141,35 @@ async function afterMoneySaved(epoch, message, refresh) {
     showToast(state.syncError);
   }
 }
+
+function pickOrderCashbook(o) {
+  const caps = getCaps();
+  if (!caps.canSeeCashbooks) return null;
+  const openShowrooms = (Cashbook.branches || []).filter(b => !b.closed && b.kind !== "office");
+  if (!openShowrooms.length) return null;
+  for (const code of (o?.warehouses || [])) {
+    const match = openShowrooms.find(b => b.code === code);
+    if (match) return match;
+  }
+  return openShowrooms.find(b => b.code === Cashbook.selectedBranch) || openShowrooms[0];
+}
+
+function canAcceptOrderCash(o) {
+  if (!o || o.state === "cancelled") return false;
+  if (!o.hasUnpriced && Number.isFinite(o.remaining) && o.remaining <= 0 && o.amount > 0) return false;
+  return Boolean(pickOrderCashbook(o));
+}
+
+function openOrderCashPayment(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  const branch = pickOrderCashbook(o);
+  if (!branch) { showToast("Нет открытой кассы точки для приёма оплаты"); return; }
+  closeModal();
+  closeSheet();
+  openCashEntryModal(branch.code, "sale", orderId);
+}
+window.openOrderCashPayment = openOrderCashPayment;
+window.canAcceptOrderCash = canAcceptOrderCash;
 
 function openCashEntryModal(branchCode, preset = "sale", prefillOrderId = "") {
   const b = Cashbook.branches.find(x => x.code === branchCode) || Cashbook.branches[0];

@@ -2,19 +2,18 @@
 .wu-bar-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .wu-card-strip {
   margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-  background: color-mix(in srgb, var(--pri, #2563eb) 7%, var(--card, #ffffff));
-  border: 1px solid color-mix(in srgb, var(--pri, #2563eb) 20%, transparent);
+  background: var(--soft); border: 1px solid var(--line);
   display: grid; gap: 5px; font-size: 12.5px;
 }
 .wu-card-metrics { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .wu-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
-  font-size: 11.5px; font-weight: 600; background: var(--bg2, #f1f5f9); color: var(--ink, #0f172a);
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 600; background: var(--bg2, #f1f5f9); color: var(--fg);
 }
-.wu-badge.pri { background: color-mix(in srgb, var(--pri, #2563eb) 14%, transparent); color: var(--pri, #2563eb); }
-.wu-badge.ok { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
+.wu-badge.pri { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); }
+.wu-badge.ok { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); }
 .wu-card-items {
-  color: var(--mut, #64748b); font-size: 12px; line-height: 1.35;
+  color: var(--fg); font-size: 13px; line-height: 1.35;
   overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .wu-card-author { font-size: 11.5px; color: var(--mut, #64748b); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -25,21 +24,22 @@
   display: grid; gap: 10px;
 }
 .wu-detail-title {
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0;
   color: var(--mut, #64748b); display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
 .wu-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.wu-kpis:has(.wu-kpi:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wu-kpi { padding: 8px 10px; border-radius: 10px; background: var(--card, #ffffff); border: 1px solid var(--line, rgba(15, 23, 42, 0.08)); }
 .wu-kpi small { display: block; font-size: 11px; color: var(--mut, #64748b); }
-.wu-kpi b { font-size: 15px; font-weight: 700; color: var(--ink, #0f172a); }
+.wu-kpi b { font-size: 15px; font-weight: 600; color: var(--fg); }
 .wu-items-list { display: grid; gap: 6px; }
 .wu-item-row {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
   padding: 8px 10px; border-radius: 9px; background: var(--card, #ffffff); border: 1px solid var(--line, rgba(15, 23, 42, 0.08));
 }
-.wu-item-name { font-size: 13px; font-weight: 600; color: var(--ink, #0f172a); }
+.wu-item-name { font-size: 13px; font-weight: 600; color: var(--fg); }
 .wu-item-meta { font-size: 11.5px; color: var(--mut, #64748b); margin-top: 2px; }
-.wu-item-qty { text-align: right; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.wu-item-qty { text-align: right; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .wu-files-grid { display: grid; gap: 6px; }
 .wu-file-chip {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -47,21 +47,21 @@
 }
 .wu-file-info { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .wu-file-tag {
-  font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
-  background: color-mix(in srgb, var(--pri, #2563eb) 14%, transparent); color: var(--pri, #2563eb); flex-shrink: 0;
+  font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); flex-shrink: 0;
 }
 .wu-file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wu-file-size { font-size: 11px; color: var(--mut, #64748b); flex-shrink: 0; }
 .wu-file-acts { display: flex; gap: 6px; flex-shrink: 0; }
 .wu-handoff-card {
   margin-top: 10px; padding: 12px; border-radius: 12px;
-  background: color-mix(in srgb, #16a34a 8%, var(--card, #ffffff));
-  border: 1px solid color-mix(in srgb, #16a34a 28%, transparent); display: grid; gap: 8px;
+  background: color-mix(in srgb, var(--acc) 8%, var(--card, #ffffff));
+  border: 1px solid color-mix(in srgb, var(--acc) 28%, transparent); display: grid; gap: 8px;
 }
 .wu-handoff-cta {
   margin-top: 10px; padding: 12px; border-radius: 12px;
-  background: color-mix(in srgb, var(--pri, #2563eb) 8%, var(--card, #ffffff));
-  border: 1px dashed color-mix(in srgb, var(--pri, #2563eb) 38%, transparent);
+  background: color-mix(in srgb, var(--acc) 8%, var(--card, #ffffff));
+  border: 1px dashed color-mix(in srgb, var(--acc) 38%, transparent);
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
 }
 .wu-modal-back {
@@ -70,21 +70,21 @@
 }
 .wu-modal {
   width: min(560px, 100%); max-height: 90vh; overflow-y: auto; border-radius: 16px;
-  background: var(--card, #ffffff); color: var(--ink, #0f172a);
+  background: var(--card, #ffffff); color: var(--fg);
   border: 1px solid var(--line, rgba(15, 23, 42, 0.12));
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); padding: 18px 20px; display: grid; gap: 14px;
 }
 .wu-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.wu-modal-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.wu-modal-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
 .wu-close { border: none; background: transparent; color: var(--mut, #64748b); font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
 .wu-close:hover { background: var(--bg2, #f1f5f9); }
 .wu-dropzone {
-  border: 2px dashed color-mix(in srgb, var(--pri, #2563eb) 42%, var(--line, #cbd5e1));
+  border: 2px dashed color-mix(in srgb, var(--acc) 42%, var(--line, #cbd5e1));
   border-radius: 12px; padding: 20px 14px; text-align: center;
-  background: color-mix(in srgb, var(--pri, #2563eb) 4%, var(--bg2, #f8fafc));
+  background: color-mix(in srgb, var(--acc) 4%, var(--bg2, #f8fafc));
   cursor: pointer; transition: border-color 0.15s, background 0.15s;
 }
-.wu-dropzone.over { border-color: var(--pri, #2563eb); background: color-mix(in srgb, var(--pri, #2563eb) 10%, var(--bg2, #f8fafc)); }
+.wu-dropzone.over { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 10%, var(--bg2, #f8fafc)); }
 .wu-dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
 .wu-dropzone small { color: var(--mut, #64748b); font-size: 12px; }
 .wu-picked-list { display: grid; gap: 6px; }
@@ -98,50 +98,50 @@
 .wu-field input, .wu-field select, .wu-field textarea {
   width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px;
   border: 1px solid var(--line, rgba(15, 23, 42, 0.16)); background: var(--bg, #ffffff);
-  color: var(--ink, #0f172a); font-size: 14px; font-family: inherit;
+  color: var(--fg); font-size: 14px; font-family: inherit;
 }
 .wu-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wu-seg button {
   padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line, rgba(15, 23, 42, 0.16));
-  background: var(--bg2, #f8fafc); color: var(--ink, #0f172a); font-weight: 600; font-size: 13px; cursor: pointer;
+  background: var(--bg2, #f8fafc); color: var(--fg); font-weight: 600; font-size: 13px; cursor: pointer;
 }
 .wu-seg button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--pri, #2563eb) 14%, var(--card, #ffffff));
-  border-color: var(--pri, #2563eb); color: var(--pri, #2563eb);
+  background: color-mix(in srgb, var(--acc) 14%, var(--card, #ffffff));
+  border-color: var(--acc); color: var(--acc);
 }
 .wu-courier-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 .wu-courier-pill {
   padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(15, 23, 42, 0.16));
-  background: var(--bg2, #f8fafc); color: var(--ink, #0f172a); font-weight: 600; font-size: 13.5px; cursor: pointer;
+  background: var(--bg2, #f8fafc); color: var(--fg); font-weight: 600; font-size: 13.5px; cursor: pointer;
 }
-.wu-courier-pill[aria-pressed="true"] { background: var(--pri, #2563eb); border-color: var(--pri, #2563eb); color: #ffffff; }
+.wu-courier-pill[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #ffffff; }
 .wu-modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-.wu-err { color: #dc2626; font-size: 12.5px; font-weight: 600; }
+.wu-err { color: var(--red); font-size: 12.5px; font-weight: 600; }
 @media (max-width: 640px) {
   .wu-modal-back { align-items: flex-end; padding: 0; }
-  .wu-modal { border-radius: 18px 18px 0 0; max-height: 92vh; }
+  .wu-modal { border-radius: 18px 18px 0 0; max-height: calc(100dvh - env(safe-area-inset-top) - 16px); padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 }
 
 .wu-updated {
   margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-  background: color-mix(in srgb, #d97706 12%, var(--card, #ffffff));
-  border: 1px solid color-mix(in srgb, #d97706 38%, transparent);
+  background: color-mix(in srgb, var(--amber) 12%, var(--card, #ffffff));
+  border: 1px solid color-mix(in srgb, var(--amber) 38%, transparent);
   display: grid; gap: 4px;
 }
 .wu-updated-badge {
   display: inline-flex; align-items: center; width: fit-content;
-  padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800;
-  background: #d97706; color: #fff;
+  padding: 3px 6px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  background: var(--amber-bg); color: var(--amber);
 }
-.wu-updated-text { font-size: 12.5px; color: var(--ink, #0f172a); line-height: 1.35; }
-.wu-edit-btn { font-weight: 700; }
+.wu-updated-text { font-size: 12.5px; color: var(--fg); line-height: 1.35; }
+.wu-edit-btn { font-weight: 600; }
 .wu-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .wu-edit-totals { grid-template-columns: repeat(3, 1fr); }
 .wu-edit-items { display: grid; gap: 6px; max-height: 180px; overflow: auto; }
 .wu-edit-files { display: grid; gap: 6px; }
 .wu-file-removed { opacity: 0.62; }
 .wu-file-removed .wu-file-name { text-decoration: line-through; }
-.wu-del { color: #b91c1c; }
+.wu-del { color: var(--red); }
 .wu-edit-empty { font-size: 12.5px; color: var(--mut, #64748b); }
 .wu-edit-modal { max-height: 90vh; overflow: auto; }
 @media (max-width: 640px) {
@@ -149,14 +149,14 @@
 }
 
 /* Only the checked summary belongs on a file-backed assembly card. */
-.oc-job:has(.wu-has-cargo) > .wu-source-summary,
+.oc-job:has(.wu-has-cargo) .wu-source-summary,
 .ocard:has(.wu-has-cargo) :is(.field-cargo, .field-measures),
 .detail-card:has(.wu-detail-box.wu-has-cargo) > .facts > div:nth-child(-n+2),
 .detail-card:has(.wu-detail-box.wu-has-cargo) > :is(.field-packing, .detail-box) {
   display: none;
 }
 .detail-card:has(.wu-detail-box.wu-has-cargo) > .facts { grid-template-columns: 1fr; }
-.wu-review { padding: 8px 10px; border-left: 3px solid #d88a19; background: color-mix(in srgb, #d88a19 10%, transparent); text-align: left; line-height: 1.45; }
+.wu-review { padding: 8px 10px; border-left: 3px solid var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent); text-align: left; line-height: 1.45; }
 .wu-review b { display: block; }
 .wu-review-help { font-size: 13px; line-height: 1.45; }
 .wu-pack-label { flex-shrink: 0; }
@@ -171,5 +171,17 @@
 .wu-item-qty { white-space: normal; }
 @media (max-width: 600px) {
   .wu-file-acts { flex: 1 1 100%; }
+  .wu-modal :is(button,input:not([type=checkbox]),select,textarea), .wu-card-handoff-row .btn { min-height: 44px; }
+  .wu-modal :is(input,select,textarea) { font-size: 16px; }
+  .wu-modal-foot .btn { white-space: normal; height: auto; line-height: 1.3; }
   .wu-file-acts .btn { flex: 1; min-height: 42px; }
 }
+
+.oc-job > :is(.wu-job-actions,.wu-files-grid,.wu-card-handoff-row,.wu-card-strip,.wu-handoff-card,.wu-updated,.wu-review) {
+  margin: 0 16px 12px;
+  align-self: stretch;
+}
+.oc-job > .wu-job-actions { order: 1; }
+.oc-job .wu-card-handoff-row .btn { flex: 1; min-height: 40px; }
+.wu-card-strip .oc-job-line { min-width: 0; }
+.wu-card-strip .wu-card-items { min-width: 0; overflow-wrap: anywhere; }

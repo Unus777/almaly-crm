@@ -21,6 +21,7 @@
 
   const known=value=>value!=null&&String(value).trim()!==''&&Number.isFinite(Number(value));
   const size=(value,unit)=>known(value)?fmt(value)+' '+unit:'';
+  const packingText=doc=>/^[-–—\s]*$/.test(doc?.packs_text||'')?'':doc.packs_text;
   const join=(...parts)=>parts.filter(Boolean).join(' · ');
   const site=row=>views.hooks.getWarehouses().find(w=>w.id===row.warehouse_id)?.name;
   const itemsOf=(row,wh)=>(wh?views.jobDetailCache[row.id]?.job:views.shipDetailCache[row.id]?.shipment)?.items||row.items||[];
@@ -59,11 +60,12 @@
     const stamp=day(wh?row.ship_on:row.scheduled_on);
     const items=itemsOf(row,wh);
     const details=items.map(i=>join(i.name,i.sku!==i.name&&i.sku,size(i.planned,i.unit||''))).join('; ');
-    const packing=(wh?doc:row)?.packs_text;
+    const packing=packingText(wh?doc:row);
     const weight=size((wh?doc:row)?.weight_kg,'кг');
     const area=size(row.m2,'м²');
     const measures=join(area,weight);
-    const content=(wh&&packing)||details||packing||'';
+    const parsed=wh&&Array.isArray(doc?.parsed_lines)?doc.parsed_lines:[];
+    const content=details||packing||parsed.map(i=>join(i?.sku,i?.name,i?.format,size(i?.packs,'уп.'))).filter(Boolean).join('; ');
     const massLine=packing&&content===packing?join(!/м²/i.test(packing)&&area,!/кг/i.test(packing)&&weight):measures;
     const ref=orderNo?'№ '+orderNo:number||card.querySelector('.pill.cb').textContent;
     const extra=orderNo?number:wh?location:row.delivery_window;
@@ -88,7 +90,7 @@
         ${address?`<span>${esc(address)}</span>`:''}
         ${!wh&&row.comment?`<span>${esc(row.comment)}</span>`:''}
       </div>
-      ${content?`<div class="field-cargo">${window.thumb037?.(window.tile037(content))||''}${esc(content)}</div>`:''}
+      ${content?`<div class="field-cargo">${window.orderThumb039?.(items.length?items:parsed,content)||''}<span>${esc(content)}</span></div>`:''}
       <div class="field-measures">${esc(massLine)}</div>
       <div class="ocard-foot"><div><b>${esc(join(stamp,orderNo&&!wh&&row.delivery_window))}</b>
         <span>${esc(wh?join(orderNo&&location,assignee!==location&&assignee):join(location,payout))}</span></div></div>`;
@@ -134,6 +136,29 @@
 
   // Fetch only the selected shipment's packing sheets through the staff-scoped API.
   // Never reuse a previous order's PDF or select an unrelated packing number.
+  window.courierPackingFiles=async (shipment,button)=>{
+    const epoch=Api.getSessionEpoch();
+    const current=()=>button.isConnected&&epoch===Api.getSessionEpoch();
+    if(!current()||!shipment.order_id)return [];
+    const versions=await readPages(page=>Api.listDocuments({...page,order_id:shipment.order_id,kind:'packing'}));
+    const latest=new Map();
+    for(const v of versions){
+      if(v.order_id!==shipment.order_id||v.kind!=='packing')continue;
+      if(shipment.number_1c&&v.number_1c!==shipment.number_1c)continue;
+      const key=v.document_key||v.id;
+      if((latest.get(key)?.version||0)<v.version)latest.set(key,v);
+    }
+    const result=[];
+    for(const v of latest.values()){
+      if(!current())return [];
+      const rows=await Api.listFiles('documents',v.id);
+      for(const row of rows.filter(r=>r.mime==='application/pdf')){
+        result.push({id:row.id,label:'PDF · '+(v.number_1c||'Накладная')+' · v'+v.version});
+      }
+    }
+    return current()?result:[];
+  };
+
   function courierFiles(panel,shipment){
     const files=document.createElement('div');
     files.className='field-files';
@@ -142,21 +167,10 @@
       const epoch=Api.getSessionEpoch();
       files.textContent='Ищем накладную…';
       try{
-        const versions=await readPages(page=>Api.listDocuments({...page,order_id:shipment.order_id,kind:'packing'}));
-        const latest=new Map();
-        for(const v of versions){
-          if(v.order_id!==shipment.order_id||v.kind!=='packing')continue;
-          if(shipment.number_1c&&v.number_1c!==shipment.number_1c)continue;
-          if((latest.get(v.document_key)?.version||0)<v.version)latest.set(v.document_key,v);
-        }
         const list=document.createDocumentFragment();
-        for(const v of latest.values()){
-          if(!files.isConnected||epoch!==Api.getSessionEpoch())return;
-          const rows=await Api.listFiles('documents',v.id);
-          for(const row of rows.filter(r=>r.mime==='application/pdf')){
-            list.append(action('PDF · '+(v.number_1c||'Накладная')+' · v'+v.version,'field-pdf',()=>AlmalyOps.openFile(row.id,true)));
-            list.append(action('Скачать','field-save',()=>AlmalyOps.openFile(row.id,false)));
-          }
+        for(const file of await window.courierPackingFiles(shipment,files)){
+          list.append(action(file.label,'field-pdf',()=>AlmalyOps.openFile(file.id,true)));
+          list.append(action('Скачать','field-save',()=>AlmalyOps.openFile(file.id,false)));
         }
         if(!files.isConnected||epoch!==Api.getSessionEpoch())return;
         if(!list.childNodes.length)list.append('PDF для этого рейса не найден');
@@ -180,7 +194,7 @@
       const items=itemsOf(row,true);
       if(!items.length||items.some(x=>x.unit&&!/^уп[.]?$/i.test(x.unit)))text(metrics[0],'—');
       text(metrics[1],doc?.weight_kg==null?'—':fmt(doc.weight_kg)+' кг');
-      if(doc?.packs_text){
+      if(packingText(doc)){
         const packing=document.createElement('p');
         packing.className='field-packing';
         packing.textContent=doc.packs_text;
@@ -264,11 +278,11 @@
         if(card.dataset.entityId!==id)continue;
         const next=card.querySelector('.field-next');
         if(next)next.disabled=busy||next.hasAttribute('data-awaiting-courier');
-        if(card.classList.contains('sel')){
-          for(const b of pane.querySelectorAll('.wh-act-grid button')){
-            if(busy&&!b.disabled){b.disabled=true;b.dataset.fieldLock=''}
-            if(!busy&&b.hasAttribute('data-field-lock')){b.disabled=b.hasAttribute('data-awaiting-courier');delete b.dataset.fieldLock}
-          }
+        const controls=[...card.querySelectorAll('[data-wh-act]')];
+        if(card.classList.contains('sel'))controls.push(...pane.querySelectorAll('.wh-act-grid button'));
+        for(const b of controls){
+          if(busy&&!b.disabled){b.disabled=true;b.dataset.fieldLock=''}
+          if(!busy&&b.hasAttribute('data-field-lock')){b.disabled=b.hasAttribute('data-awaiting-courier');delete b.dataset.fieldLock}
         }
       }
     }
@@ -308,13 +322,6 @@
       actions.append(button);
       card.append(actions);
     }
-    if(wh){
-      // The native renderer inserts the fallback pack count directly as HTML.
-      // Keep arbitrary invoice text out of that slot. It is shown via textContent above.
-      const docs=views.hooks.getRawDocs;
-      views.hooks.getRawDocs=()=>enabled()?docs().map(d=>({...d,packs_text:''})):docs();
-    }
-
     function back(){
       opened=null;pane.classList.remove('field-open');
       if(returnTab){
@@ -384,7 +391,7 @@
         if(delta<0||delta+current.offsetWidth>chips.clientWidth)chips.scrollLeft+=delta-8;
       }
       const box=pane.querySelector('input[type=search]');
-      box.placeholder=wh?'Накладная, инструкция или дата':'Адрес, телефон, ЦБ или имя';
+      box.placeholder=wh?'Накладная, артикул или дата':'Адрес, телефон, ЦБ или имя';
       box.ariaLabel=box.placeholder;
       if(focused){box.focus({preventScroll:true});box.setSelectionRange(...cursor)}
       if(!wh){
@@ -398,6 +405,7 @@
         const row=rows.get(card.dataset.entityId);
         improveList(card,row,docs.get(row.document_version_id),wh,orders.get(row.order_id));
         addPrimary(card,row);
+        if(wh)views.addJobExceptions(card,row);
         visible.push(row);
       }
       if(!wh)shift(pane,visible);

@@ -32,7 +32,7 @@
 #modalBody.om-drawer .om-icon:hover{color:var(--fg);border-color:var(--om-line2)}
 #modalBody.om-drawer .om-icon svg{width:18px;height:18px}
 #modalBody.om-drawer .oc-heading{position:static;margin:0;padding:0;border:0;background:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-#modalBody.om-drawer .oc-heading h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.25}
+#modalBody.om-drawer .oc-heading h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.25}
 #modalBody.om-drawer .om-tools .xbtn{display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mut)}
 #modalBody.om-drawer .om-copy-num{border:0;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:4px 6px;border-radius:8px;display:inline-flex;gap:5px;align-items:center}
 #modalBody.om-drawer .om-copy-num:hover{color:var(--fg);background:var(--om-raised)}
@@ -48,7 +48,7 @@
 #modalBody.om-drawer .om-scroll>*{flex:none}
 
 #modalBody.om-drawer .oc-recipient{display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:var(--fg)}
-#modalBody.om-drawer .oc-recipient>strong{font-size:17px;font-weight:650}
+#modalBody.om-drawer .oc-recipient>strong{font-size:17px;font-weight:600}
 #modalBody.om-drawer .oc-recipient>strong:before{content:"Получатель";display:block;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--om-faint);margin-bottom:3px}
 #modalBody.om-drawer .oc-recipient .oc-line{align-items:flex-start;gap:9px;color:var(--fg)}
 #modalBody.om-drawer .oc-recipient .oc-line svg{color:var(--mut);margin-top:3px}
@@ -79,8 +79,8 @@
 #modalBody.om-drawer .om-goods .oc-doc{background:none;border:0;padding:0;margin:0}
 #modalBody.om-drawer .om-goods-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #modalBody.om-drawer .om-goods-title{display:flex;align-items:center;gap:10px;min-width:0}
-#modalBody.om-drawer .om-1c{width:36px;height:36px;border-radius:9px;background:var(--om-red-soft);color:var(--om-red);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
-#modalBody.om-drawer .om-goods-title b{display:block;font-size:15px;font-weight:650;color:var(--fg);overflow-wrap:anywhere}
+#modalBody.om-drawer .om-1c{width:36px;height:36px;border-radius:9px;background:var(--om-red-soft);color:var(--om-red);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none}
+#modalBody.om-drawer .om-goods-title b{display:block;font-size:15px;font-weight:600;color:var(--fg);overflow-wrap:anywhere}
 #modalBody.om-drawer .om-goods-title small{display:block;font-size:13px;color:var(--mut);margin-top:1px}
 #modalBody.om-drawer .om-goods .oc-paper{background:none;border:0;padding:0;width:auto;gap:0}
 #modalBody.om-drawer .om-goods .oc-paper>span:not([data-label]){display:none}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-orders-readonly>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Алмалы Доставка · Просмотр</title>
+<link rel="stylesheet" href="/atlas.css"><link rel="stylesheet" href="/read.css">
+<script defer src="/streets.js"></script><script defer src="/atlas.js"></script><script defer src="/read.js"></script>
+</head>
+<body>
+<section id="gate">
+  <small>Алмалы Доставка</small><h1>Рабочие заказы</h1>
+  <p id="message">Для входа откройте на этом Маке файл «Заказы Алмалы.command» в папке almaly-crm/scripts.</p>
+  <p>Вход по личному файлу · Только чтение</p>
+</section>
+<div id="desk" hidden>
+  <aside>
+    <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36"><path fill="#fa3247" d="M1 18 18 1l9 9H16L6 21z"/><path fill="white" d="M8 24h11l10-11 6 5-17 17z"/></svg>Алмалы<span>Доставка</span></div>
+    <small>Рабочий кабинет</small><nav id="nav"></nav>
+    <div id="sources"><small>Данные · МСК</small><p id="stamp"></p><button id="refresh">↻ Обновить Ozon</button></div>
+  </aside>
+  <main>
+    <header><h1 id="title"></h1><select id="mobile" aria-label="Раздел"></select><select id="profile" aria-label="Кабинет"></select><span class="mode">Только чтение</span><button id="lock">Выйти</button></header>
+    <details id="mobileInfo"><summary>Источники и обновление</summary><p id="times"></p><button id="reload">↻ Обновить Ozon</button></details>
+    <div id="tools">
+      <input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="Номер, ЦБ, клиент, телефон, адрес, товар" aria-label="Поиск">
+      <select id="driver" aria-label="Курьер"></select>
+      <input type="date" id="day" title="Дата доставки или отгрузки" aria-label="Дата доставки или отгрузки">
+      <button id="map" class="primary">Карта</button>
+    </div>
+    <div id="filters"><button data-mode="all">Все</button><button data-mode="work">В работе</button><button data-mode="doc">С PDF</button><button id="clear">Сбросить</button></div>
+    <div id="hint" hidden></div>
+    <section id="journal" hidden></section><div id="board"><section id="list"></section><article id="detail"></article></div>
+  </main>
+</div>
+<section id="pane-map" hidden>
+  <div class="gmap"></div>
+  <div id="maphead"><button id="closeMap">← К заказам</button><span id="mapcount"></span></div>
+  <div id="zoom"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="fit" aria-label="Все точки">◎</button></div>
+  <button id="pin" hidden></button>
+</section>
+<div id="toast" role="status" hidden></div>
+</body></html>

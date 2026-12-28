@@ -8,19 +8,22 @@ body.company-starting #loginOverlay{visibility:hidden}
 .side-nav{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff26 transparent;padding:0 0 10px;gap:12px;min-height:0}
 .side-nav section{border-top:1px solid #ffffff12;padding-top:6px}
 .side-nav button{width:100%;height:34px;border-radius:9px;font-size:13px;gap:9px}
-.side-nav button.co-group{height:37px;color:#fff;font-weight:670;letter-spacing:-.01em;font-size:15.5px}
+.side-nav button.co-group{height:37px;color:#fff;font-weight:600;letter-spacing:-.01em;font-size:15.5px}
 .side-nav .co-group .ic{width:18px;height:18px;color:#94adff}
 .side-nav .co-links button{padding-left:40px;color:#b0bdd8;font-weight:480}
-.side-nav .co-links button[aria-current]{color:#fff;font-weight:650}
+.side-nav .co-links button[aria-current]{color:#fff;font-weight:600}
 .co-links .ic{display:none}
 .side-nav .cnt{background:#ffffff12;color:#cff0ff;font-weight:560;font-size:11px;min-width:19px;height:19px}
 .side-user{flex-shrink:0;padding:10px}
 .side-user small,.side-user b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top{border-bottom:1px solid var(--line)}
+.top{background:var(--bg);border-bottom:1px solid var(--line)}
 .top h1{font-size:21px}
 .top-presence{max-width:290px}
 .top-presence span{overflow:hidden;text-overflow:ellipsis}
 [data-training="1"] .top-presence{cursor:pointer}
+@media(min-width:1024px){
+ body[data-tab]:not([data-training="1"]):not(.cabinet-readonly) .top-presence{display:none}
+}
 .top-in,.main{max-width:1650px;padding-inline:22px}
 .main{padding-top:16px}
 body[data-tab=dispatch] .main{padding-bottom:0}
@@ -54,16 +57,17 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 }
 @media(max-width:1023px){
  :root{--top:56px}
- .top{background:color-mix(in srgb,var(--bg) 92%,transparent)}
- #quickSections:not(:empty){display:flex;align-items:center;gap:6px;overflow:auto;padding:8px 12px 4px;scrollbar-width:none}
- #quickSections button{display:flex;align-items:center;font-size:13px;white-space:nowrap;padding:8px 12px;border:1px solid var(--line);background:var(--card);border-radius:20px;font-weight:560;gap:5px;min-height:36px}
+ .top{padding-top:env(safe-area-inset-top)}
+ #quickSections:not(:empty){display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px 4px}
+ #quickSections button{display:flex;align-items:center;font-size:13px;white-space:nowrap;padding:8px 12px;border:1px solid var(--line);background:var(--card);border-radius:20px;font-weight:560;gap:5px;min-height:40px}
  #quickSections button[aria-current]{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
  #quickSections button .ic{display:none}
  #quickSections .cnt,.mob-nav .cnt{font-style:normal;font-size:10px}
  .mob-nav-in{justify-content:center}
  .mob-nav .cnt{position:absolute;top:0;left:calc(50% + 8px);padding:0 5px;border-radius:12px;background:var(--amber-bg);color:var(--amber)}
- .mob-nav .co-group[aria-pressed=true]{color:var(--acc);font-weight:690}
+ .mob-nav .co-group[aria-pressed=true]{color:var(--acc);font-weight:600}
  .top-in,.main{padding-inline:12px}.top-in{gap:6px}.main{padding-top:10px}
+ body:not([data-tab=dispatch]):not([data-tab=map]) .main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
  .top-in button{min-width:40px;min-height:40px}
  .top h1{font-size:18px}
  .top-sub{font-size:11px}
@@ -90,13 +94,14 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
  .top-sub{max-width:48vw}
  .main{padding-inline:12px}
  .detail-card{padding:13px}
- .bar .chips{flex-wrap:nowrap;overflow:auto;padding:3px;scrollbar-width:none}
+ .bar .chips{flex-wrap:wrap;padding:3px;gap:6px}
  .opstats{grid-template-columns:repeat(2,minmax(0,1fr))}
- .opstat{padding:11px;gap:6px}
+ .opstat{padding:12px;gap:6px;min-width:0}
+ .opstat b{overflow-wrap:anywhere}
  .opstat .opicon{display:none}
  .sh-head{gap:8px}
  .sh-head h2{flex:1}
- .modal-card .btn,.sheet-body .btn,.detail-card .btn{white-space:normal;height:auto;min-height:36px;padding-block:6px}
+ .modal-card .btn,.sheet-body .btn,.detail-card .btn{white-space:normal;height:auto;min-height:40px;padding-block:6px}
  .co-people{grid-template-columns:repeat(2,minmax(0,1fr))}
  .co-people button{padding:10px}
  .co-people span{display:none}
@@ -120,44 +125,54 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #ceOrderInfo .opnote b{white-space:nowrap}
 body[data-training="1"] .login-form[hidden],.login-foot[hidden]{display:none!important}
 
-/* The map keeps its existing palette and full-screen controls. */
-body[data-tab]:not([data-tab=map]){
- --bg:#f3f5f8;--card:#fff;--soft:#eef1f5;--line:#dce1e8;--fg:#192331;--mut:#526177;
- --acc:#2f51ae;--acc-bg:#e9eefa;--green:#107450;--amber:#9a5500;--rail:#fff
+/* Shell colors also apply to navigation beside the staff map. */
+body[data-tab]{
+ --bg:#f4f5f7;--card:#fff;--soft:#eef1f5;--line:#dce1e8;--fg:#192331;--mut:#526177;
+ --acc:#2f51ae;--acc-bg:#e9eefa;--green:#107450;--amber:#9a5500;--rail:#f8f9fb;--bg2:#e9edf2;--ink2:#37465b;--mut2:#68758a;--red:#af2938;--red-bg:#fbecef;--acc-d:#254591
 }
-[data-theme=dark] body[data-tab]:not([data-tab=map]){
- --bg:#0d1016;--card:#191e27;--soft:#212733;--line:#2a303d;--fg:#f3f5fb;--mut:#9ba6bc;
- --acc:#a4bcff;--acc-fg:#0a214d;--acc-bg:#222f4d;--green:#57dbad;--amber:#f6bf66;--rail:#11151d
+[data-theme=dark] body[data-tab]{
+ --bg:#111318;--card:#191e27;--soft:#212733;--line:#2a303d;--fg:#f3f5fb;--mut:#9ba6bc;
+ --acc:#a4bcff;--acc-fg:#0a214d;--acc-bg:#222f4d;--green:#57dbad;--amber:#f6bf66;--rail:#151920;--bg2:#20252f;--ink2:#c8d1df;--mut2:#96a4b9;--red:#ff9da7;--red-bg:#41232d;--acc-d:#b5caff
 }
-body:not([data-tab=map]) .side{background:var(--rail);border-right:1px solid var(--line);padding-inline:10px}
-body:not([data-tab=map]) .side-brand .entry-mark{max-width:126px}
-body:not([data-tab=map]) .side-brand .entry-mark :is(.chev-lower,.let-top),
-body:not([data-tab=map]) #entry020.on-dark-sidebar :is(.chev-lower,.let-top){fill:var(--fg)}
-body:not([data-tab=map]) .side :is(.side-brand small,.side-user small,.cnt){color:var(--mut)}
-body:not([data-tab=map]) .side .cnt{background:none;font-size:12px;padding:0 2px}
-body:not([data-tab=map]) .side-nav section{border:0;padding:0}
-body:not([data-tab=map]) .side-nav .co-group{font-size:12px;color:var(--mut);height:29px;font-weight:650}
-body:not([data-tab=map]) .side-nav .co-group .ic{display:none}
-body:not([data-tab=map]) .co-links .ic{display:block;width:16px;height:16px;flex-shrink:0}
-body:not([data-tab=map]) .co-links button{color:var(--mut);font-weight:550;padding:0 11px;text-align:left;border-radius:8px}
-body:not([data-tab=map]) .side button:hover{background:var(--soft);color:var(--fg)}
-body:not([data-tab=map]) .co-links button[aria-current]{background:var(--acc-bg);color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 20%,transparent)}
+body[data-tab] .side{scrollbar-color:var(--line2) transparent;background:var(--rail);border-right:1px solid var(--line);padding-inline:10px}
+body[data-tab] .side-brand .entry-mark{max-width:126px}
+body[data-tab] .side-brand .entry-mark :is(.chev-lower,.let-top),
+body[data-tab] #entry020.on-dark-sidebar :is(.chev-lower,.let-top){fill:var(--fg)}
+body[data-tab] .side :is(.side-brand small,.side-user small,.cnt){color:var(--mut)}
+body[data-tab] .side .cnt{background:none;font-size:12px;padding:0 2px}
+body[data-tab] .side-nav{scrollbar-color:var(--line2) transparent;padding-bottom:0}
+body[data-tab] .side-nav section{border:0;padding:0}
+body[data-tab] .side-nav .co-group{font-size:12px;color:var(--mut);height:29px;font-weight:600}
+body[data-tab] .side-nav .co-group .ic{display:none}
+body[data-tab] .co-links .ic{display:block;width:16px;height:16px;flex-shrink:0}
+body[data-tab] .co-links button{color:var(--mut);font-weight:550;padding:0 11px;text-align:left;border-radius:8px}
+body[data-tab] .side button:hover{background:var(--soft);color:var(--fg)}
+body[data-tab] .co-links button[aria-current]{background:var(--acc-bg);color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 20%,transparent)}
 .side-nav [data-more] .ic:last-child{margin-left:auto}
-body:not([data-tab=map]) .side-nav .co-links:has(>[data-more][aria-expanded=false]){
-  position:sticky;bottom:0;background:var(--rail);border-top:1px solid var(--line);z-index:1
+body[data-tab] .side-nav .co-links:has(>[data-more][aria-expanded=false]){
+  position:sticky;bottom:0;padding-bottom:6px;background:var(--rail);border-top:1px solid var(--line);z-index:2
 }
 .side-nav [data-more][aria-expanded=true] .ic:last-child{transform:rotate(180deg)}
 [data-more] .ic:first-child{stroke-width:4;stroke-linecap:round}
-body:not([data-tab=map]) .side-user{box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;background:var(--soft);color:var(--fg)}
-body:not([data-tab=map]) .side-user b{color:var(--fg)}
-body:not([data-tab=map]) .side .ava{background:var(--acc-bg);color:var(--acc);border-radius:7px}
-body:not([data-tab=map]) .top h1{letter-spacing:-.03em}
+body[data-tab] .side-user{box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;background:var(--soft);color:var(--fg)}
+body[data-tab] .side-user b{color:var(--fg)}
+body[data-tab] .side .ava{background:var(--acc-bg);color:var(--acc);border-radius:7px}
+body[data-tab] .top h1{letter-spacing:-.02em}
+body[data-tab] :is(.opstat,.panel,.detail-card,.crm-card,.stat){box-shadow:inset 0 0 0 1px var(--line);border-radius:12px}
+body[data-tab] :is(.opstat,.stat) .opicon{color:var(--mut);background:var(--soft)}
+body[data-tab] :is(.st.violet,.pill.violet){color:var(--acc);background:var(--acc-bg)}
+body[data-tab] :is(.coord-q[aria-pressed=true],.cl-tab[aria-selected=true]){color:var(--acc-fg)}
+body[data-tab] :is(.btn.pri,.btn.ok){box-shadow:none}
+body[data-tab] :is(.btn,.ibtn,.month,.chip){border-radius:10px}
+body[data-tab] .field input:is([type=checkbox],[type=radio]){width:18px;height:18px;flex-shrink:0;accent-color:var(--acc)}
+body[data-tab] .chk-pill{min-height:40px}
+body[data-tab] :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(min-width:1024px) and (min-height:852px){
-  body:not([data-tab=map]) .co-links button{height:36px}
+  body[data-tab] .co-links button{height:36px}
 }
 @media(min-width:1024px) and (max-height:851px){
-  body:not([data-tab=map]) .side-nav{gap:4px}
-  body:not([data-tab=map]) .co-links button{height:32px}
+  body[data-tab] .side-nav{gap:4px}
+  body[data-tab] .co-links button{height:32px}
 }
 @media(max-width:1023px){
  #quickSections.co-market:not(:empty){padding:0 12px;gap:0;background:var(--card);border-bottom:1px solid var(--line)}
@@ -182,7 +197,7 @@ body:has(#coMenu[open]){overflow:hidden}
 
 /* Keep notification consent and help available without covering the first order. */
 body:not([data-tab=map]) #pushOptinBanner.push-optin{margin:8px auto -4px}
-body:not([data-tab=map]) #pushOptinBanner .push-optin-in{padding:7px 12px;border-radius:10px;gap:8px}
+body:not([data-tab=map]) #pushOptinBanner .push-optin-in{padding:4px 12px;border-radius:10px;gap:8px;background:var(--card);box-shadow:none;border:1px solid var(--line)}
 body:not([data-tab=map]) #pushOptinBanner .push-optin-txt{font-size:13px;font-weight:500;line-height:1.35}
 body:not([data-tab=map]) #pushOptinBanner .push-optin-ic{width:26px;height:26px;border-radius:7px}
 body:not([data-tab=map]) #pushOptinBanner .push-optin-ic svg{width:16px;height:16px}
@@ -191,11 +206,10 @@ body:not([data-tab=map]) #pushOptinBanner .push-optin-ic svg{width:16px;height:1
 }
 @media(max-width:740px){
  body:not([data-tab=map]) #pushOptinBanner.push-optin{padding:0 12px;margin:6px auto -4px}
- body:not([data-tab=map]) #pushOptinBanner .push-optin-in{padding:7px 9px;gap:4px 8px}
+ body:not([data-tab=map]) #pushOptinBanner .push-optin-in{padding:4px 8px;gap:4px 8px}
  body:not([data-tab=map]) #pushOptinBanner .push-optin-ic{display:none}
- body:not([data-tab=map]) #pushOptinBanner .push-optin-txt{flex:1 1 175px;font-size:12.5px}
+ body:not([data-tab=map]) #pushOptinBanner .push-optin-txt{flex:1 1 118px;font-size:12.5px}
  body:not([data-tab=map]) #pushOptinBanner .push-optin-acts{flex:0 0 auto;padding:0}
  body:not([data-tab=map]) #pushOptinBanner .push-optin-acts .btn{font-size:13px;min-height:44px;padding-inline:9px}
  body:not([data-tab=map]) .co-order-mode{margin-bottom:6px}
 }
-

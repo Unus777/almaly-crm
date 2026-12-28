@@ -6,14 +6,24 @@
     new Date(day).toISOString().slice(0,10)===day;
   // A marketplace can supply the first day of a multi-day delivery window.
   // Never treat the creation date or an invalid date as a promised deadline.
-  function late(day,slot,today=moscow.format(new Date())) {
-    if(!validDay(day))return false;
-    const dates=String(slot||'').match(/\d\d\.\d\d\.\d{4}|\d{4}-\d\d-\d\d/g)||[];
-    if(dates.length>1){
-      const last=dates.at(-1).split('.').reverse().join('-');
-      if(validDay(last)&&last>day)day=last;
-    }
-    return day<today;
+  function bucket(day,slot,today=moscow.format(new Date())) {
+    const dates=(String(slot||'').match(/\d\d\.\d\d\.\d{4}|\d{4}-\d\d-\d\d/g)||[])
+      .map(value=>value.split('.').reverse().join('-')).filter(validDay);
+    const start=validDay(day)?day:dates[0];
+    if(!start)return 'none';
+    const end=start===dates[0]&&dates.at(-1)>start?dates.at(-1):start;
+    return end<today?'overdue':start>today?'other':'today';
+  }
+  const late=(day,slot,today)=>bucket(day,slot,today)==='overdue';
+  function shortWindow(value){
+    const parts=String(value||'').trim().match(/^(\d\d\.\d\d)\.(\d{4})(?:,?\s+(\d\d:\d\d))?\s*[-–—]\s*(\d\d\.\d\d)\.(\d{4})(?:,?\s+(\d\d:\d\d))?$/);
+    if(!parts)return value;
+    const [,from,y1,t1,to,y2,t2]=parts;
+    const timed=t1&&t2&&!(t1==='00:00'&&t2==='23:59');
+    if(y1!==y2)return from+'.'+y1.slice(2)+'–'+to+'.'+y2.slice(2);
+    if(from===to)return timed?from+' · '+t1+'–'+t2:from;
+    if(timed)return from+' '+t1+'–'+to+' '+t2;
+    return (from.slice(3)===to.slice(3)?from.slice(0,2):from)+'–'+to;
   }
   const cue = (tone,label) => ({tone,label});
   const problem = label => cue('problem',label);
@@ -38,9 +48,9 @@
     if(r.invoiceReview)return problem('Проверить накладную');
     if(trip?.transfer)return problem('Запрошена передача');
     if(/спор|отказ|не доставлен|проблем|ошибк|arbitration|failed/i.test(label))return problem(label);
-    const day=r.delivery&&!r.fbs&&r.channel!=='Заявки'?r.day:null;
+    const delivery=r.delivery&&!r.fbs&&r.channel!=='Заявки';
     const fresh=trip?.stage==='assigned'||/^(новый|новая|новое|новый рейс|ожидает сборки|ожидает отгрузки|без курьера|без статуса|new|awaiting_)/i.test(label);
-    return step(fresh?'new':'route',label,day,r.window);
+    return step(fresh?'new':'route',label,delivery?r.day:null,delivery?r.window:null);
   }
 
   // The first shipment in a split order may already be finished.
@@ -70,5 +80,9 @@
     if(jobs.length)return completed('Отгружено');
     return step(o.stageLabel==='Новый'?'new':'route',o.stageLabel||'Новый',o.scheduledOn);
   }
-  globalThis.orderCue = {feed,order,step,validDay,late};
+  // The format under the photo is also a fallback if a cached image goes missing.
+  globalThis.document?.addEventListener('error',event=>{
+    if(event.target.matches?.('.oc-sample > img.oc-swatch'))event.target.remove();
+  },true);
+  globalThis.orderCue = {feed,order,step,validDay,late,bucket,shortWindow};
 })();

@@ -526,27 +526,30 @@ def receipt(key:UUID,body:m.Receipt,s:User):
     updated=patch(s,"shipments",key,dict(state=state))
     bridge.enqueue(s.db,row["order_id"],"shipment.status_changed",shipment=updated)
     if state=="delivered":
+        from api import courier026
+
+        # A failed optional notice must not abort the receipt and bridge outbox.
         try:
-            from api import courier026
-            ord_row=s.db.execute(
-                """SELECT o.number,o.channel,COALESCE(NULLIF(sh.address,''),o.address,'') AS address,
-                   COALESCE((SELECT dv.number_1c FROM document_versions dv WHERE dv.order_id=o.id AND dv.number_1c IS NOT NULL ORDER BY dv.created_at DESC LIMIT 1),'') AS cb,
-                   COALESCE((SELECT st.display_name FROM staff st WHERE st.id=COALESCE(sh.courier_id,%s)),'') AS courier_name
-                   FROM orders o JOIN shipments sh ON sh.order_id=o.id WHERE sh.id=%s""",
-                (s.id,key),
-            ).fetchone()
-            if ord_row:
-                courier026.notify_yunus_delivered(
-                    s.db,
-                    courier_name=ord_row["courier_name"] or "Курьер",
-                    cb_or_number=ord_row["cb"] or f"№ {ord_row['number']}",
-                    address=ord_row["address"],
-                    channel=ord_row["channel"],
-                    entity_id=row["order_id"],
-                    link_tab="delivery",
-                )
-        except Exception:
-            pass
+            with s.db.transaction():
+                ord_row=s.db.execute(
+                    """SELECT o.number,o.channel,COALESCE(sh.address,'') AS address,
+                       COALESCE((SELECT dv.number_1c FROM document_versions dv WHERE dv.order_id=o.id AND dv.number_1c IS NOT NULL ORDER BY dv.created_at DESC LIMIT 1),'') AS cb,
+                       COALESCE((SELECT st.display_name FROM staff st WHERE st.id=COALESCE(sh.courier_id,%s)),'') AS courier_name
+                       FROM orders o JOIN shipments sh ON sh.order_id=o.id WHERE sh.id=%s""",
+                    (s.id,key),
+                ).fetchone()
+                if ord_row:
+                    courier026.notify_yunus_delivered(
+                        s.db,
+                        courier_name=ord_row["courier_name"] or "Курьер",
+                        cb_or_number=ord_row["cb"] or f"№ {ord_row['number']}",
+                        address=ord_row["address"],
+                        channel=ord_row["channel"],
+                        entity_id=row["order_id"],
+                        link_tab="delivery",
+                    )
+        except psycopg.Error:
+            courier026.logger.warning("Delivery notification lookup failed")
     return updated
 
 

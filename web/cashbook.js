@@ -47,7 +47,7 @@
     return [
       { code: "balashikha", name: "Шоу-рум Балашиха", kind: "showroom", openingSafe: 248600, openingElec: 1420000, transfersElectronic: false, closed: false },
       { code: "tver",       name: "Тверь",            kind: "showroom", openingSafe: 118200, openingElec: 620000,  transfersElectronic: false, closed: false },
-      { code: "office",     name: "Офис (ALMALI OFISE)", kind: "office", openingSafe: 2496590, openingElec: 0,      transfersElectronic: false, closed: false }
+      { code: "office",     name: "Офис (ALMALI OFFICE)", kind: "office", openingSafe: 2496590, openingElec: 0,      transfersElectronic: false, closed: false }
     ];
   }
 

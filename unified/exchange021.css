@@ -1,6 +1,6 @@
 .x21:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14px;min-width:0;line-height:1.45;overflow-wrap:anywhere}
 .x21-head,.x21-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
-.x21-head strong{font-size:14px;font-weight:650}
+.x21-head strong{font-size:14px;font-weight:600}
 .x21-head .btn{color:var(--acc);box-shadow:none;background:none;border:0;padding:4px}
 .x21 .btn{white-space:normal;height:auto;min-height:36px;max-width:100%}
 .x21-actions .btn{flex:1 1 auto}
@@ -25,7 +25,7 @@
 .x22-select .btn{font-size:13px;padding:5px 9px}
 .x22-preview:empty{display:none}
 .x22-preview,.x22-lines{padding:10px 12px;border-radius:12px;background:var(--soft)}
-.x22-preview strong,.x22-lines>b,.s20-row .x22-total{color:var(--acc);font-weight:650;font-variant-numeric:tabular-nums}
+.x22-preview strong,.x22-lines>b,.s20-row .x22-total{color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
 .x22-preview .warn,.x21 .x22-driver,.x22-check{color:var(--amber);font-weight:600}
 .x22-preview ul,.x22-lines ul{display:grid;list-style:none;padding:0;margin:6px 0 0}
 .x22-preview li,.x22-lines li{border-top:1px solid var(--line);padding-block:7px;white-space:pre-line}

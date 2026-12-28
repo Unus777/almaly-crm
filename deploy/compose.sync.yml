@@ -66,6 +66,7 @@ services:
     <<: *restricted
     command: ["python", "-m", "scripts.sync020"]
     environment:
+      CRM_LEGACY_SHEETS_SYNC: "${CRM_LEGACY_SHEETS_SYNC:-1}"
       CRM_COURIER_026: "1"
       CRM_COURIER_POOL: "1"
       CRM_REPORTS_021: "1"
@@ -92,6 +93,7 @@ services:
     <<: *restricted
     command: ["python", "-m", "scripts.pdf_worker020"]
     environment:
+      CRM_LEGACY_PDF_020: "${CRM_LEGACY_PDF_020:-1}"
       CRM_DATABASE_URL: "host=postgres dbname=almaly user=crm_app"
       PGPASSWORD: ${CRM_DB_PASSWORD:?set CRM_DB_PASSWORD}
     networks: [db, edge]

@@ -47,22 +47,30 @@
 .field-pane .field-cargo,.field-pane .field-packing{font-size:13px;overflow-wrap:anywhere}
 .field-pane .field-packing{margin:0;color:var(--ink2)}
 /* Limit previews only. The selected job retains all text and all lines. */
-.field-pane .ocard-main>*,.field-pane .ocard-foot span,.field-pane .field-cargo{
+.field-pane .ocard-main>*,.field-pane .ocard-foot span,.field-pane .field-cargo>span:last-child{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden
 }
 .field-pane .ocard-main span:first-of-type{ -webkit-line-clamp:2 }
-.field-pane .field-cargo{-webkit-line-clamp:3}
+.field-pane .field-cargo{display:flex;align-items:center;min-width:0;gap:8px}
+.field-pane .field-cargo>span:last-child{min-width:0;-webkit-line-clamp:2}
 .field-pane .field-measures{margin-top:auto;font-size:13px;font-weight:550}
 .field-pane .field-measures:empty{height:0}
 .field-pane .ocard-foot{min-height:52px;padding:6px 0;font-size:12px;gap:8px;flex-wrap:nowrap}
 .field-pane .ocard-foot>div{min-width:0;display:grid;gap:4px}
 .field-pane .ocard-foot b{color:var(--fg);font-weight:550}
-.field-pane .field-quick{position:relative;z-index:1;flex:none;padding:6px 10px;font-size:12px;min-height:36px;border-radius:8px;text-decoration:none}
+.field-pane .field-quick{position:relative;z-index:1;flex:none;padding:6px 10px;font-size:12px;min-height:40px;border-radius:8px;text-decoration:none}
 .field-pane .ocard:has(.field-actions) .ocard-foot{min-height:0;padding:8px 0 0}
 .field-pane .ocard:has(.field-actions) .ocard-foot>div{display:flex;justify-content:space-between;width:100%;gap:8px}
 .field-pane .ocard:has(.field-actions) .ocard-foot b{flex:none;max-width:74%}
 .field-pane .field-actions{position:relative;display:flex;gap:8px;padding-bottom:12px}
-.field-pane .field-next{flex:1;box-shadow:none;padding:8px;height:auto;white-space:normal;line-height:1.2;border-radius:8px;font-size:13px}
+.field-pane .field-next{flex:1;box-shadow:none;padding:8px;height:auto;min-height:40px;white-space:normal;line-height:1.2;border-radius:8px;font-size:13px}
+.wu-job-actions{display:flex;gap:8px;position:relative}
+.ocard>.wu-job-actions{padding-bottom:8px}
+.field-pane .ocard:has(>.wu-job-actions) .field-actions{padding-bottom:0}
+.wu-job-actions .btn.ghost{min-height:40px;flex:1;color:var(--ink2);box-shadow:none;background:var(--soft);font-size:13px;font-weight:500}
+.wu-job-actions .btn.ghost:hover{color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2)}
+.wu-job-actions .btn.ghost:focus-visible{outline:2px solid var(--acc)}
+.wh-act-grid:empty{display:none}
 .field-pane .field-shift{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:12px;border:1px solid var(--line);
  background:var(--line);overflow:hidden;margin-bottom:12px
@@ -79,6 +87,8 @@
 .field-confirm p{font-size:14px;margin:0 0 5px;color:var(--ink2)}
 .field-confirm::backdrop{background:#050a1685}
 .field-confirm .btn{white-space:normal;height:auto;min-height:44px}
+.field-confirm textarea{font-size:16px;min-width:0;resize:vertical}
+.field-confirm{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);overflow-y:auto}
 @media(min-width:960px){
  .field-pane .crm-split{grid-template-columns:minmax(0,1fr) clamp(340px,27vw,400px);gap:16px}
  .field-pane .crm-right.always{max-height:calc(100dvh - var(--top) - 30px);overflow:auto;scrollbar-width:thin}
@@ -94,8 +104,9 @@
  .field-pane .ocard.sel{border-color:var(--line);background:var(--card)}
  .field-pane .field-quick,.field-pane .field-next{min-height:44px}
  .field-pane .search input{font-size:16px}
- .field-pane .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
- .field-pane .chips .chip{flex-shrink:0;min-height:36px}
+ .field-pane .chips{flex-wrap:wrap;max-width:100%;gap:4px}
+ .field-pane .chips .chip{flex-shrink:0;min-height:40px;font-size:12px;padding:6px 8px}
+ .wu-job-actions .btn.ghost{min-height:44px}
  .field-pane .opstats{gap:8px;margin-bottom:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .field-pane .opstat{padding:11px 12px}
  .field-pane .opicon{display:none}

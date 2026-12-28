@@ -57,7 +57,8 @@
       const oz={delivered:'Ozon: доставлен',delivering:'Ozon: в пути',cancelled:'Ozon: отменён'}[String(r.ozonStatus||'').toLowerCase()];
       return [when,hm&&hm[1],r.channel==='Ozon'&&oz].filter(Boolean).join(' · ');
     }
-    const range=String(r.window||'').trim();
+    const range=orderCue.shortWindow(String(r.window||'').trim());
+    if(/^00:00\s*[-–—]\s*23:59$/.test(range))return when;
     return join(when,range && range!==when?range:'');
   }
   const warehouseLabels={new:'Ждёт сборки',accepted:'Принят складом',picking:'Собирают',packed:'Собран · Можно забирать',shipped:'Отгружен',issue:'Проблема на складе',returned:'Возврат на склад',cancelled:'Сборка отменена'};
@@ -136,14 +137,12 @@
     if(!mine(r))return '<div class="cs-actions">'+pin+claimButton(r,readOnly)+'</div>';
     const tel=phone(r.phone);
     const go=r.pt?routeUrl([r]):r.address?'https://yandex.ru/maps/?text='+encodeURIComponent(r.address):'';
+    const more=pin+(!readOnly&&go?shortLink(go,'go',r.pt?'Маршрут к адресу':'Найти адрес в Яндекс Картах'):'')+handButton(r,readOnly);
     return `<div class="cs-actions">
-      ${!readOnly&&tel?shortLink('tel:'+tel,'call','Позвонить получателю'):''}
-      ${r.doc?`<button type="button" class="cs-tool" data-cs-pdf title="Накладная" aria-label="Открыть накладную">${icon('doc')}</button>`:''}
-      ${pin}
-      ${!readOnly&&go?shortLink(go,'go',r.pt?'Маршрут к адресу':'Найти адрес в Яндекс Картах'):''}
       <div class="cs-next"></div>
-      ${handButton(r,readOnly)}
-    </div>`;
+      ${!readOnly&&tel?shortLink('tel:'+tel,'call','Позвонить'):''}
+      ${r.doc||r.native&&r.cb?`<button type="button" class="cs-tool" data-cs-pdf aria-label="Лист 1С">${icon('doc')}Лист 1С</button>`:''}
+    </div>${more?`<div class="cs-directions">${more}</div>`:''}`;
   }
   function card(r,readOnly){
     const trip=r.trip024||{},site=[...new Set((r.items||[]).map(i=>i.wh).filter(Boolean))].join(', ');
@@ -160,7 +159,7 @@
         <span class="cs-time">${icon('clock')}${escape(time(r).replace(/00:00\s*[-–—]\s*00:00/,'Время не указано'))}</span>
         <span class="cs-ref"><b>${escape(r.number)}</b>${r.cb&&r.number!==r.cb?' · '+escape(r.cb):''}</span>
         ${r.name||r.person?'<span class="cs-client">'+escape(r.name||r.person)+'</span>':''}
-        ${cargo||site?`<span class="cs-load">${mine(r)&&window.thumb037?.(window.tile037(r.items?.[0]?.art||r.packs))||''}<span>${escape(join(cargo,site))}</span></span>`:''}
+        ${cargo||site?`<span class="cs-load">${mine(r)&&window.orderThumb039?.(r.items,r.packs)||''}<span>${escape(join(cargo,site))}</span></span>`:''}
         ${warehouseLine(r)}
         ${mine(r)?termsLine(r):''}
         ${extra?'<span class="cs-money">'+escape(extra)+'</span>':''}
@@ -325,10 +324,10 @@
         if(pdf)pdf.onclick=()=>host.pdf(r,pdf);
         const slot=node.querySelector('.cs-next');
         if(!slot)continue;
-        if(!host.readOnly&&!r.native)host.quick?.(slot,r);
+        if(!host.readOnly)host.quick?.(slot,r);
         if(!slot.childElementCount){
           const btn=document.createElement('button');
-          btn.type='button';btn.className='cs-more';btn.textContent='Подробнее';
+          btn.type='button';btn.className='cs-more';btn.textContent='Открыть рейс';
           btn.onclick=()=>host.open(r);slot.append(btn);
         }
       }

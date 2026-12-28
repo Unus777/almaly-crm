@@ -5,7 +5,8 @@
   const OFFICE_ROLES = new Set(['director', 'operations', 'coordinator']);
   let uploadMap = {};
   let loadedEpoch = -1;
-  let loadingPromise = null;
+  let loadedJobs;
+  let loading = null;
   let activeModal = null;
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, v => ({
@@ -58,27 +59,32 @@
   async function loadUploadMeta(force) {
     if (!getState()?.live || !isWarehouseOrOffice()) return uploadMap;
     const epoch = window.AlmalyApi?.getSessionEpoch?.() ?? 0;
-    if (loadedEpoch !== epoch) {
+    const jobs = getState().rawJobs;
+    // The office can correct quantities without changing the document ID.
+    // Refresh metadata once per new jobs snapshot, never per keystroke.
+    if (loadedEpoch !== epoch || loadedJobs !== jobs) {
       uploadMap = {};
       loadedEpoch = -1;
     }
-    if (!force && loadedEpoch === epoch && !loadingPromise) return uploadMap;
-    if (loadingPromise) return loadingPromise;
-    loadingPromise = (async () => {
+    if (loading?.epoch === epoch && loading.jobs === jobs) return loading.promise;
+    if (!force && loadedEpoch === epoch) return uploadMap;
+    const request = loading = {epoch, jobs};
+    request.promise = (async () => {
       try {
         const res = await window.AlmalyApi.req('GET', '/api/company/warehouse/upload-orders');
-        if ((window.AlmalyApi?.getSessionEpoch?.() ?? 0) === epoch) {
+        if ((window.AlmalyApi?.getSessionEpoch?.() ?? 0) === epoch && jobs === getState()?.rawJobs) {
           uploadMap = res?.items || {};
           loadedEpoch = epoch;
+          loadedJobs = jobs;
         }
       } catch {
         // Best-effort
       } finally {
-        loadingPromise = null;
+        if (loading === request) loading = null;
       }
       return uploadMap;
     })();
-    return loadingPromise;
+    return request.promise;
   }
 
   async function openUploadFile(fileId, filename, download) {
@@ -390,28 +396,31 @@
     return [it.packs && it.packs + ' уп', it.pieces && it.pieces + ' шт', it.pallets && it.pallets + ' пал.'].filter(Boolean).join(' + ');
   }
 
+  const amount = n => Number(n).toLocaleString('ru-RU', {maximumFractionDigits: 3});
+
   function buildCardStrip(meta) {
     const p = meta.parsed || {};
     const strip = document.createElement('div');
     strip.className = 'wu-card-strip';
-    if (p.items?.length || p.total_packs || meta.packs_review) strip.classList.add('wu-has-cargo');
+    if (p.items?.length || meta.packs_review) strip.classList.add('wu-has-cargo');
     if (meta.packs_review) {
       strip.innerHTML = reviewNote(meta);
       return strip;
     }
     const badges = [];
     if (p.total_packs) badges.push('<span class="wu-badge pri">' + esc(p.total_packs) + ' уп</span>');
-    if (p.total_m2) badges.push('<span class="wu-badge">' + esc(p.total_m2) + ' м²</span>');
-    if (p.total_weight_kg) badges.push('<span class="wu-badge">' + esc(p.total_weight_kg) + ' кг</span>');
+    if (p.total_m2) badges.push('<span class="wu-badge">' + amount(p.total_m2) + ' м²</span>');
+    if (p.total_weight_kg) badges.push('<span class="wu-badge">' + amount(p.total_weight_kg) + ' кг</span>');
     if (p.formats?.length) badges.push('<span class="wu-badge">' + esc(p.formats.join(', ')) + '</span>');
-    if (meta.files?.length) badges.push('<span class="wu-badge">📎 ' + meta.files.length + ' файл.</span>');
+    if (meta.files?.length) badges.push('<span class="wu-badge">Файлов ' + meta.files.length + '</span>');
     if (meta.handoff) badges.push('<span class="wu-badge ok">Курьер: ' + esc(meta.handoff.courier_name) + '</span>');
-    const itemsPreview = (p.items || []).slice(0, 3)
-      .map(it => (quantityLabel(it) ? quantityLabel(it) + ' · ' : '') + (it.sku || it.name) + (it.format ? ' (' + it.format + ')' : ''))
-      .join('; ');
+    const first = p.items?.[0];
+    const itemsPreview = first && [first.sku, first.name !== first.sku && first.name,
+      (p.items.length > 1 || first.pieces || first.pallets || !p.total_packs) && quantityLabel(first)].filter(Boolean).join(' · ');
     strip.innerHTML =
+      (itemsPreview ? '<div class="oc-job-line">' + (window.orderThumb039?.(p.items) || '') +
+        '<span class="wu-card-items">' + esc(itemsPreview) + '</span></div>' : '') +
       (badges.length ? '<div class="wu-card-metrics">' + badges.join('') + '</div>' : '') +
-      (itemsPreview ? '<div class="wu-card-items">' + esc(itemsPreview) + '</div>' : '') +
       '<div class="wu-card-author"><span>От: ' + esc(meta.created_by_name || 'Офис') +
       (meta.customer ? ' · ' + esc(meta.customer) : '') + '</span></div>';
     return strip;
@@ -510,16 +519,12 @@
 
     const jobs = getState()?.rawJobs || [];
     const jobById = new Map(jobs.map(j => [j.id, j]));
-    const jobByOrder = new Map();
-    for (const j of jobs) {
-      jobByOrder.set(j.order_id, jobByOrder.has(j.order_id) ? null : j);
-    }
-
-    for (const card of pane.querySelectorAll('.oc-job[data-job-order]')) {
+    for (const card of pane.querySelectorAll('.oc-job[data-job-id]')) {
       if (card.querySelector('.wu-asm-done')) continue;
-      const orderId = card.dataset.jobOrder;
-      const job = card.dataset.jobId ? jobById.get(card.dataset.jobId) : jobByOrder.get(orderId);
-      if (!job || showMarketplace(card, job.id)) continue;
+      const job = jobById.get(card.dataset.jobId);
+      if (!job) continue;
+      if (office) window.AlmalyViews.addJobExceptions(card, job);
+      if (showMarketplace(card, job.id)) continue;
       const meta = uploadMap[job.id];
       // Meta loads asynchronously. Do not freeze the card before the list arrives,
       // otherwise the edit button and the "changed by office" badge never appear.
@@ -539,7 +544,6 @@
         if (office && EDITABLE_STATES.has(job.state) && !card.querySelector('[data-wu-edit]')) {
           const row = document.createElement('div');
           row.className = 'wu-card-handoff-row';
-          row.style.width = '100%';
           row.appendChild(makeEditButton(job.id));
           card.appendChild(row);
         }
@@ -549,10 +553,9 @@
         const h = meta.handoff;
         const hinfo = document.createElement('div');
         hinfo.className = 'wu-handoff-card';
-        hinfo.style.width = '100%';
         hinfo.innerHTML =
           '<div class="wu-detail-title"><span>Передан курьеру · ' + esc(h.courier_name) + '</span>' +
-          (office ? '<span role="button" tabindex="0" class="btn ghost xs" data-wu-go-hand="' + esc(job.id) + '">Изменить</span>' : '') + '</div>' +
+          (office ? '<button type="button" class="btn ghost xs" data-wu-go-hand="' + esc(job.id) + '">Изменить</button>' : '') + '</div>' +
           '<div style="font-size:12.5px;text-align:left"><b>' + esc(h.address) + '</b> · ' +
           (h.unloading ? 'С разгрузкой' : 'Без разгрузки') + ' · <b>' + Number(h.price_rub || 0).toLocaleString('ru-RU') + ' ₽</b></div>';
         hinfo.addEventListener('click', e => {
@@ -563,10 +566,8 @@
       } else if (!meta?.packs_review && office && (job.state === 'packed' || job.state === 'shipped')) {
         const row = document.createElement('div');
         row.className = 'wu-card-handoff-row';
-        row.style.width = '100%';
-        const hbtn = document.createElement('span');
-        hbtn.setAttribute('role', 'button');
-        hbtn.tabIndex = 0;
+        const hbtn = document.createElement('button');
+        hbtn.type = 'button';
         hbtn.className = 'btn pri sm';
         hbtn.dataset.wuGoHand = job.id;
         hbtn.textContent = 'Передать курьеру';
@@ -657,7 +658,7 @@
         const p = meta.parsed || {};
         const items = p.items || [];
         const itemsHtml = items.map(it => {
-          const sub = [it.sku, it.format, it.m2 ? it.m2 + ' м²' : '', it.weight_kg ? it.weight_kg + ' кг' : ''].filter(Boolean).join(' · ');
+          const sub = [it.sku !== it.name && it.name && it.sku, it.format, it.m2 ? amount(it.m2) + ' м²' : '', it.weight_kg ? amount(it.weight_kg) + ' кг' : ''].filter(Boolean).join(' · ');
           return '<div class="wu-item-row"><div><div class="wu-item-name">' + esc(it.name || it.sku) + '</div>' +
             '<div class="wu-item-meta">' + esc(sub) + '</div></div>' +
             '<div class="wu-item-qty">' + esc(quantityLabel(it) || '—') + '</div></div>';
@@ -665,17 +666,15 @@
 
         const box = document.createElement('div');
         box.className = 'wu-detail-box';
-        if (items.length || p.total_packs || meta.packs_review) box.classList.add('wu-has-cargo');
+        if (items.length || meta.packs_review) box.classList.add('wu-has-cargo');
+        const metrics = [['Упаковки', p.total_packs, ' уп'], ['Площадь', p.total_m2, ' м²'], ['Вес', p.total_weight_kg, ' кг'], ['Форматы', p.formats?.join(', '), '']]
+          .filter(([, value]) => value)
+          .map(([label, value, unit]) => '<div class="wu-kpi"><small>' + label + '</small><b>' + (unit ? amount(value) + unit : esc(value)) + '</b></div>').join('');
         box.innerHTML =
           '<div class="wu-detail-title"><span>Состав заказа' + (meta.cb_number ? ' · ' + esc(meta.cb_number) : '') + '</span>' +
           '<span>Создал: ' + esc(meta.created_by_name || 'Офис') + '</span></div>' +
           (meta.customer ? '<div style="font-size:13px"><b>Клиент:</b> ' + esc(meta.customer) + '</div>' : '') +
-          (meta.packs_review ? reviewNote(meta) : '<div class="wu-kpis">' +
-          '  <div class="wu-kpi"><small>Упаковки</small><b>' + (p.total_packs ? esc(p.total_packs) + ' уп' : '—') + '</b></div>' +
-          '  <div class="wu-kpi"><small>Площадь</small><b>' + (p.total_m2 ? esc(p.total_m2) + ' м²' : '—') + '</b></div>' +
-          '  <div class="wu-kpi"><small>Вес</small><b>' + (p.total_weight_kg ? esc(p.total_weight_kg) + ' кг' : '—') + '</b></div>' +
-          '  <div class="wu-kpi"><small>Форматы</small><b>' + (p.formats?.length ? esc(p.formats.join(', ')) : '—') + '</b></div>' +
-          '</div>' +
+          (meta.packs_review ? reviewNote(meta) : (metrics ? '<div class="wu-kpis">' + metrics + '</div>' : '') +
           (itemsHtml ? '<div class="wu-items-list">' + itemsHtml + '</div>' : ''));
         const chips = buildFilesChips(meta.files);
         if (chips) {
@@ -1004,7 +1003,7 @@
         const res = origWh(...args);
         if (getState()?.live && isWarehouseOrOffice()) {
           const epoch = window.AlmalyApi?.getSessionEpoch?.() ?? 0;
-          if (loadedEpoch !== epoch) loadUploadMeta(false).then(() => enhanceWarehousePane());
+          if (loadedEpoch !== epoch || loadedJobs !== getState().rawJobs) loadUploadMeta(false).then(() => enhanceWarehousePane());
           enhanceWarehousePane();
         }
         return res;
@@ -1016,7 +1015,7 @@
         const res = origAsm(pane);
         if (getState()?.live && isWarehouseOrOffice()) {
           const epoch = window.AlmalyApi?.getSessionEpoch?.() ?? 0;
-          if (loadedEpoch !== epoch) {
+          if (loadedEpoch !== epoch || loadedJobs !== getState().rawJobs) {
             loadUploadMeta(false).then(() => enhanceAssemblyPane(pane));
           }
           enhanceAssemblyPane(pane);

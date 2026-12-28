@@ -6,6 +6,8 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // The frame gets the exact external id from external020, even for repeat order numbers.
   window.deliveryRows037 = () => new Map((board()?.rows || []).map(r => ['ext-'+r.id, r]));
+  // The dispatch frame reuses the shell's local streets without a second 1.7 MB download.
+  window.deliveryStreets = () => typeof geo === 'undefined' ? null : geo;
   window.deliveryMismatch037 = r => r?.ozon_status_mismatch
     ? '<span class="oc-conflict db28-mismatch">В пути на Ozon · в доставке вручён</span>' : '';
   const eligible = r => crm()?.live && location.pathname !== '/cabinet' &&

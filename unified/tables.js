@@ -282,7 +282,23 @@
     const root = pane.firstElementChild;
     const currentTab = root.querySelector('[aria-pressed=true]');
     if (currentTab) currentTab.parentElement.scrollLeft = Math.max(0, currentTab.offsetLeft - 8);
-    const redraw = () => view.repaint?.(root);
+    const table = root.querySelector('.ct-scroll table');
+    const headers = Array.from(table.tHead.rows[0].cells,cell=>cell.textContent);
+    const redraw = () => {
+      view.repaint?.(root);
+      // Repeated column names let cashbook rows stack without hiding amounts on a phone.
+      for (const section of [table.tBodies[0],table.tFoot]) {
+        for (const row of section.rows) {
+          let index = 0;
+          for (const cell of row.cells) {
+            if (index && cell.colSpan===1) {
+              cell.dataset.column=section===table.tFoot&&index===1&&res?'Операции':headers[index];
+            }
+            index+=cell.colSpan;
+          }
+        }
+      }
+    };
     redraw();
     if (scroller) {
       const target = root.querySelector('.ct-scroll');
@@ -578,15 +594,17 @@ window.companyAssembly=pane=>{
       const operator=staff.get(j.assignee_id)?.display_name||'Весь склад';
       if(query&&![label,o.number,o.client,o.itemsSummary,o.manager,operator,j.instructions].join(' ').toLowerCase().includes(query))continue;
       const load=[o.packs&&o.packs+' уп.',o.m2&&o.m2+' м²',o.weightKg&&o.weightKg+' кг'].filter(Boolean).join(' · ');
-      rows.push(`<button type="button" class="oc-job" data-cue="${cue.tone}" data-job-order="${esc(o.id)}" data-job-id="${esc(j.id)}">
+      rows.push(`<article class="oc-job" data-cue="${cue.tone}" data-job-id="${esc(j.id)}">
+        <button type="button" class="oc-job-open" data-job-order="${esc(o.id)}">
         <span class="oc-pair"><span class="oc-tag">${esc(channelLabel(o.channel))}</span><span class="pill cue-text">${esc(cue.label)}</span></span>
         <span class="oc-pair oc-number"><b>${esc(label)} ↗</b><span>${esc(j.ship_on.split('-').reverse().join('.'))}</span></span>
         <b>${esc(o.client)}</b><span>${esc(o.address||'')}</span>
-        <span class="wu-source-summary oc-job-line">${window.thumb037?.(window.tile037(o.itemsSummary))||''}<span>${esc(o.itemsSummary||'')}</span></span>${load?'<b class="wu-source-summary">'+esc(load)+'</b>':''}
+        <span class="wu-source-summary oc-job-line">${window.orderThumb039?.(o.items,o.itemsSummary,o.itemsCount)||''}<span>${esc(o.itemsSummary||'')}</span></span>${load?'<b class="wu-source-summary">'+esc(load)+'</b>':''}
         ${j.instructions?'<span>'+esc(j.instructions)+'</span>':''}
         <span>Координатор · ${esc(o.manager||'Не назначен')}</span>
         <span class="oc-pair"><b>${esc(warehouses.get(j.warehouse_id)?.name)}</b><span>${esc(operator)}</span></span>
-      </button>`);
+        </button>
+      </article>`);
     }
     pane.querySelector('.oc-jobs').innerHTML=rows.join('')||'<p>Нет заданий по фильтру</p>';
     pane.querySelector('[role=status]').textContent='Показано '+rows.length+' из '+jobs.length;
